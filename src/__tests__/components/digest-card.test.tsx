@@ -309,4 +309,44 @@ describe('DigestCard – 快报过期与请求生命周期', () => {
     await act(async () => { await Promise.resolve() })
     expect(screen.getByText(sampleDigest.summary)).toBeInTheDocument()
   })
+
+  it('hides a previous-day digest on foreground even when sleep did not advance timers', async () => {
+    mockGetStorageSync.mockReturnValue({ fetchedAt: Date.now(), digest: sampleDigest })
+    const { container } = render(<DigestCard />)
+    jest.setSystemTime(new Date('2026-10-27T16:00:01Z'))
+    await act(async () => {
+      (taroMock.onAppShow as jest.Mock).mock.calls[0][0]()
+      await Promise.resolve()
+    })
+    expect(container).toBeEmptyDOMElement()
+    expect(mockFetchDigest).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not fork a pending request on repeated foreground events and unsubscribes', async () => {
+    const pending = deferred<typeof sampleDigest | null>()
+    mockFetchDigest.mockReturnValueOnce(pending.promise)
+    const { unmount } = render(<DigestCard />)
+    const listener = (taroMock.onAppShow as jest.Mock).mock.calls[0][0]
+    await act(async () => { listener(); listener() })
+    expect(mockFetchDigest).toHaveBeenCalledTimes(1)
+    await act(async () => { pending.resolve(sampleDigest) })
+    await act(async () => { listener(); listener() })
+    expect(mockFetchDigest).toHaveBeenCalledTimes(1)
+    unmount()
+    expect(taroMock.offAppShow).toHaveBeenCalledWith(listener)
+    await act(async () => { listener() })
+    expect(mockFetchDigest).toHaveBeenCalledTimes(1)
+  })
+
+  it('retries an empty digest on foreground once its previous request has finished', async () => {
+    render(<DigestCard />)
+    await act(async () => { await Promise.resolve() })
+    mockFetchDigest.mockResolvedValueOnce(sampleDigest)
+    await act(async () => {
+      (taroMock.onAppShow as jest.Mock).mock.calls[0][0]()
+      await Promise.resolve()
+    })
+    expect(screen.getByText(sampleDigest.summary)).toBeInTheDocument()
+    expect(mockFetchDigest).toHaveBeenCalledTimes(2)
+  })
 })

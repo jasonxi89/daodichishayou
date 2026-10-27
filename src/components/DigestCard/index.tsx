@@ -13,6 +13,7 @@ export default function DigestCard() {
 
   useEffect(() => {
     let disposed = false
+    let inFlight = false
     let cached: DigestCacheEntry | null = initialCache
     let timer: ReturnType<typeof setTimeout> | undefined
 
@@ -26,12 +27,14 @@ export default function DigestCard() {
     }
 
     async function refresh() {
+      if (disposed || inFlight) return
       if (cacheExpiry(cached)) {
         schedule()
         return
       }
       // Expired content disappears even if the next request is slow/fails.
       cached = null
+      inFlight = true
       setDigest(null)
       setIsLoading(true)
       try {
@@ -49,6 +52,7 @@ export default function DigestCard() {
       } catch {
         // Keep the existing silent fallback when no fresh digest is available.
       } finally {
+        inFlight = false
         if (!disposed) {
           setIsLoading(false)
           schedule()
@@ -56,10 +60,17 @@ export default function DigestCard() {
       }
     }
 
+    const onShow = () => {
+      if (inFlight) return
+      if (timer !== undefined) clearTimeout(timer)
+      void refresh()
+    }
+    Taro.onAppShow(onShow)
     void refresh()
     return () => {
       disposed = true
       if (timer !== undefined) clearTimeout(timer)
+      Taro.offAppShow(onShow)
     }
   }, [initialCache])
 
