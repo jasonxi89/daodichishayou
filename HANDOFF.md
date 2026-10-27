@@ -9,7 +9,7 @@
 前端为纯展示 + 交互层，所有 AI 与热度数据来自自家后端。AppID: `wx5b37ff3cec339cfb`。
 
 ## 当前状态
-- **本地修复候选 v1.11.1（2026-10-26，未上传）**：8 个 unused 类型错误清零，新增 `npm run typecheck`；快报按北京时间当日、后端 `valid_until` 与 15 分钟缓存上限校验，到期/跨日刷新，旧缓存不再复用；没有真实热榜时不再用 AI 或旧缓存生成「热门」，提示选择其他分类。配套后端候选 v1.15.4。验证：402 tests / 36 suites 通过，typecheck exit 0，weapp 构建通过。
+- **本地修复候选 v1.11.1（2026-10-26，未上传）**：8 个 unused 类型错误清零，新增 `npm run typecheck`；快报按北京时间当日、后端 `valid_until` 与 15 分钟缓存上限校验，到期/跨日/回到前台时校验刷新，旧缓存不再复用；没有真实热榜时不再用 AI 或旧缓存生成「热门」，提示选择其他分类。热榜保留观测时间，常驻页面也会定时剔除过期项，恢复前台时立即校验；晚到请求不会覆盖新响应。配套后端候选 v1.15.4。验证：411 tests / 37 suites 通过，typecheck exit 0，weapp 构建通过。
 - **微信版本沿用原映射，发布细节待核验**：Owner 于 2026-10-26 回复「应该没变」，暂保留后台 1.9.3＝源码 v1.11.0。最近有证据的送审记录是下述 2026-09-01 批次；审核结果和发布日期尚无确切证据。版本、验证与交付顺序统一记在 `docs/RELEASE_STATUS.md`。
 - **历史送审记录（2026-09-01）：代码 v1.11.0 已上传微信后台并提交审核**。
   - **⚠️ 后台版本号 ≠ 仓库版本号**：微信后台这一版显示为 **1.9.3**，对应代码实为仓库 **v1.11.0**（`main @ e6c5b8a`，dist 构建于 2026-08-23）。成因：开发者工具上传弹窗的版本号**手填、不读 `package.json`**，默认在上次上传号（1.9.2）基础上 +1。**仓库历史从未存在过 1.9.3** —— 已用 git 全量核验，版本史为 1.9.2 → 1.10.0 → 1.10.1 → 1.10.2 → 1.11.0。查后台「1.9.3」的源码请认准 `e6c5b8a`。
@@ -91,7 +91,7 @@ npx jest              # 跑测试（package.json 的 test 脚本是 jest --cover
 - 上传压缩（es6/postcss/minified）已在 v1.7.0 于 project.config.json 开启。
 
 ## 进行中 / TODO
-- **本次 Opus 5.5 独立审查未完成**：2026-10-26 两次 MCP 流式请求未返回完整文本，CLI 非流式重试返回 HTTP 504；不得标记为 Opus 审查通过。本地测试与迁移验证已完成，调用失败记录存于本机 output/daodichishayou-fixes-20261026。
+- **Opus 5.5 复核已完成，意见已落实**：续作收到过滤规则、后端快报和前端生命周期的完整意见（actual model=claude-opus-5-5，completed=true，end_turn）。补齐真实改别名接口回归；按实际展示内容计算快报有效期，禁用选择器隐式重试；前端热榜到期和回前台时校验，快报回前台立即复核。补丁由主会话实现并测试，未宣称 Opus 执行测试或再次批准修复后的代码。首轮断流/504 属历史记录，完整意见与验证保存在本机 output/daodichishayou-fixes-20261026。
 主题批 1–3、菜谱入口、分类小注与依赖清理均已完成并进入 v1.11.0 送审批次。当前待办是核实发布记录、完成本次候选的真机回归与发布。
 - **TODO（批2/批3 顺带）**：~~菜单格小字 fallback「私房甄选」重复感强~~ **已于 v1.10.1 完成**：① 后端 `GET /api/trending/categories/annotated`（v1.15.1 已上线）已由 `fetchCategoryNotes()` 接入，`getCategoryDisplay` 优先用后端 note ② 自定义分类固定「你的地盘听你的」
 - **真机待验证（批1 合并时未逐项确认）**：tab 双行效果与图标清晰度（如糊升 2x）、反馈钮 bottom 300rpx 新位置、菜单展开滚动手感
@@ -115,7 +115,7 @@ npx jest              # 跑测试（package.json 的 test 脚本是 jest --cover
 
 ## 相关资源
 - 前端仓库：https://github.com/jasonxi89/daodichishayou
-- 后端仓库（本机）：`/Users/vn59ngs/Documents/personal/daodichishayou-backend` —— FastAPI + SQLite，部署在极空间 NAS Docker（`192.168.1.64:8900` / 外网 `https://food.zuitian.ai`）。
+- 后端仓库（本机）：`~/Documents/personal/daodichishayou-backend` —— FastAPI + SQLite，部署在极空间 NAS Docker（`192.168.1.64:8900` / 外网 `https://food.zuitian.ai`）。
 - Memory 知识库（可能滞后，以仓库实况为准）：
   - `daodichishayou_progress.md` —— 完整开发进度 / 版本记录 / 前后端联调。
   - `wechat_mistakes.md` —— 小程序踩坑（TabBar、useDidShow 等）。

@@ -19,6 +19,8 @@ const useRouter = jest.fn().mockReturnValue({ params: {} })
 const useShareAppMessage = jest.fn()
 const useShareTimeline = jest.fn()
 const useLaunch = jest.fn()
+const onAppShow = jest.fn()
+const offAppShow = jest.fn()
 
 // Canvas / share image mocks
 const createEmptySelectorQuery = () => ({
@@ -75,6 +77,8 @@ const taroMock = {
   useShareAppMessage,
   useShareTimeline,
   useLaunch,
+  onAppShow,
+  offAppShow,
 }
 
 // Named exports
@@ -102,6 +106,8 @@ export {
   useShareAppMessage,
   useShareTimeline,
   useLaunch,
+  onAppShow,
+  offAppShow,
 }
 
 // Default export (matches `import Taro from '@tarojs/taro'` usage)

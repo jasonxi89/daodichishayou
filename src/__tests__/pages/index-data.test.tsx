@@ -81,7 +81,7 @@ describe('Index page – trending integration', () => {
     const api = require('../../services/api')
     const items = Array.from({ length: 6 }, (_, i) => ({
       id: i + 1, food_name: `测试菜${i}`, source: 'test', heat_score: 100 - i,
-      post_count: 10, category: '新品类A', image_url: null, updated_at: '',
+      post_count: 10, category: '新品类A', image_url: null, updated_at: new Date(Date.now()).toISOString(),
     }))
     api.fetchTrending.mockResolvedValueOnce({ total: items.length, items })
     api.fetchCategories.mockResolvedValueOnce(['新品类A', '新品类B'])
@@ -126,8 +126,8 @@ describe('Index page – trending integration', () => {
     api.fetchTrending.mockResolvedValueOnce({
       total: 2,
       items: [
-        { id: 1, food_name: '测试火锅', source: 'test', heat_score: 100, post_count: 10, category: null, image_url: null, updated_at: '' },
-        { id: 2, food_name: '测试奶茶', source: 'test', heat_score: 90, post_count: 5, category: null, image_url: null, updated_at: '' },
+        { id: 1, food_name: '测试火锅', source: 'test', heat_score: 100, post_count: 10, category: null, image_url: null, updated_at: new Date(Date.now()).toISOString() },
+        { id: 2, food_name: '测试奶茶', source: 'test', heat_score: 90, post_count: 5, category: null, image_url: null, updated_at: new Date(Date.now()).toISOString() },
       ],
     })
 

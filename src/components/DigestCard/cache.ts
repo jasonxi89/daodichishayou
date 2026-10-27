@@ -1,5 +1,6 @@
 import Taro from '@tarojs/taro'
 import type { FoodDigest } from '../../services/api'
+import { utcTimestamp } from '../../utils/utcTime'
 
 // Ignore the old whole-day cache, which could contain an unverified digest.
 export const DIGEST_STORAGE_KEY = 'digestCache:v2'
@@ -12,13 +13,6 @@ export interface DigestCacheEntry {
 
 export function businessDateKey(now = Date.now()): string {
   return new Date(now + 8 * 60 * 60 * 1000).toISOString().slice(0, 10)
-}
-
-function utcTimestamp(value: string): number {
-  // SQLite timestamps may omit Z; they still represent UTC. Trim sub-ms
-  // precision for JavaScript engines used by WeChat on older iOS devices.
-  const iso = value.replace(/(\.\d{3})\d+/, '$1')
-  return Date.parse(/[zZ]$|[+-]\d{2}:\d{2}$/.test(iso) ? iso : `${iso}Z`)
 }
 
 export function digestExpiry(value: unknown, now = Date.now()): number {

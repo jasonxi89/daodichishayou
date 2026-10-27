@@ -3,8 +3,9 @@ import Taro, { useLoad } from '@tarojs/taro'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { defaultFoodList, defaultCategories, AI_CATEGORIES } from '../../data/defaultFoods'
 import { CUSTOM_CATEGORY_NOTE } from '../../data/categoryMeta'
-import { fetchTrending, fetchCategories, fetchCategoryNotes, generateFoodsByCategory, bulkGenerateFoodsByCategory } from '../../services/api'
+import { fetchCategories, fetchCategoryNotes, generateFoodsByCategory, bulkGenerateFoodsByCategory } from '../../services/api'
 import useDrawCeremony from '../../hooks/useDrawCeremony'
+import useFreshTrending from '../../hooks/useFreshTrending'
 import DrawCeremony from '../../components/DrawCeremony'
 import DigestCard from '../../components/DigestCard'
 import MenuGrid from '../../components/MenuGrid'
@@ -39,8 +40,7 @@ export default function Index() {
   const [drawCount, setDrawCount] = useState(() => getDrawCount())
 
   // 后端热门数据
-  const [trendingFoods, setTrendingFoods] = useState<string[]>([])
-  const [trendingByCategory, setTrendingByCategory] = useState<Record<string, string[]>>({})
+  const { trendingFoods, trendingByCategory, refreshTrending } = useFreshTrending()
   const [backendCategories, setBackendCategories] = useState<string[]>([])
   const [backendCategoryNotes, setBackendCategoryNotes] = useState<Record<string, string>>({})
 
@@ -237,20 +237,8 @@ export default function Index() {
         })
         .catch(() => {})
     }
-    // 从后端获取热门食物和分类（失败时静默降级到硬编码）
-    fetchTrending(200).then(res => {
-      setTrendingFoods(res.items.map(item => item.food_name))
-      const grouped: Record<string, string[]> = {}
-      res.items.forEach(item => {
-        if (item.category) {
-          if (!grouped[item.category]) grouped[item.category] = []
-          if (!grouped[item.category].includes(item.food_name)) {
-            grouped[item.category].push(item.food_name)
-          }
-        }
-      })
-      setTrendingByCategory(grouped)
-    }).catch(() => {})
+    // 获取真实热榜和分类；其他分类继续使用已有默认菜单
+    void refreshTrending()
     fetchCategories().then(cats => {
       setBackendCategories(cats)
     }).catch(() => {})
