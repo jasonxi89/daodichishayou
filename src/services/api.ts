@@ -85,6 +85,7 @@ export interface FoodDigest {
   top_foods: string[]
   recommendation: string | null
   updated_at: string
+  valid_until?: string | null
 }
 
 // === Generic request helper ===

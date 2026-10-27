@@ -1,5 +1,5 @@
 # HANDOFF — 到底吃啥哟 · 微信小程序前端
-> 跨 agent/IDE 接手文档 | 最后更新: 2026-09-01 | 改动项目后请同步更新此文档
+> 跨 agent/IDE 接手文档 | 最后更新: 2026-10-26 | 改动项目后请同步更新此文档
 
 ## 项目定位
 「到底吃啥哟」帮用户解决"今天吃什么"。核心两块：
@@ -9,12 +9,14 @@
 前端为纯展示 + 交互层，所有 AI 与热度数据来自自家后端。AppID: `wx5b37ff3cec339cfb`。
 
 ## 当前状态
-- **🚩 送审中（2026-09-01）：代码 v1.11.0 已上传微信后台并提交审核**。
+- **本地修复候选 v1.11.1（2026-10-26，未上传）**：8 个 unused 类型错误清零，新增 `npm run typecheck`；快报按北京时间当日、后端 `valid_until` 与 15 分钟缓存上限校验，到期/跨日刷新，旧缓存不再复用；没有真实热榜时不再用 AI 或旧缓存生成「热门」，提示选择其他分类。配套后端候选 v1.15.4。验证：402 tests / 36 suites 通过，typecheck exit 0，weapp 构建通过。
+- **微信版本沿用原映射，发布细节待核验**：Owner 于 2026-10-26 回复「应该没变」，暂保留后台 1.9.3＝源码 v1.11.0。最近有证据的送审记录是下述 2026-09-01 批次；审核结果和发布日期尚无确切证据。版本、验证与交付顺序统一记在 `docs/RELEASE_STATUS.md`。
+- **历史送审记录（2026-09-01）：代码 v1.11.0 已上传微信后台并提交审核**。
   - **⚠️ 后台版本号 ≠ 仓库版本号**：微信后台这一版显示为 **1.9.3**，对应代码实为仓库 **v1.11.0**（`main @ e6c5b8a`，dist 构建于 2026-08-23）。成因：开发者工具上传弹窗的版本号**手填、不读 `package.json`**，默认在上次上传号（1.9.2）基础上 +1。**仓库历史从未存在过 1.9.3** —— 已用 git 全量核验，版本史为 1.9.2 → 1.10.0 → 1.10.1 → 1.10.2 → 1.11.0。查后台「1.9.3」的源码请认准 `e6c5b8a`。
   - 本次送审**一次性覆盖 v1.9.1 / v1.9.2 / v1.10.0 / v1.10.1 / v1.10.2 / v1.11.0 六个版本的全部改动**（此前仅 v1.9.0 于 2026-07-27 上传过）。下方各条目内的「待上传 / 待提审」字样均已被本条取代。
   - **Owner 裁决（2026-09-01）：本版不撤回，后台就保留 1.9.3**，靠上面的映射关系兜住（已提交的版本号无法修改，撤回审核每月有次数限制，不值得为改号消耗）。
-  - **下次上传务必手动改版本号**：弹窗会在 1.9.3 基础上续填 **1.9.4**，需手动改成与 `package.json` 一致的值（届时应为 1.12.0 或更高），以恢复两边对齐。这是本次错位的直接成因，别再踩。
-  - 待回填：审核通过日期、是否已发布。
+  - **下次上传务必手动改版本号**：弹窗会在 1.9.3 基础上续填 **1.9.4**，需手动改成与 `package.json` 一致的值（本次候选为 1.11.1，以实际上传时的 package.json 为准），以恢复两边对齐。这是本次错位的直接成因，别再踩。
+  - 2026-10-26 Owner 认为版本「应该没变」；审核通过日期与发布日期仍待核实。
 - **v1.11.0（依赖清理与 audit 收敛）已合并 main（2026-08-07，PR #8 rebase merge，main=6e87487），已于 2026-09-01 送审（后台号 1.9.3）**：确认仓库仅支持 weapp 后，移除 7 个未被源码或构建配置引用的 Taro 平台插件（alipay / h5 / harmony-hybrid / jd / qq / swan / tt），同步删除非 weapp 的脚手架构建命令、配置段与 README 平台声明；执行非 breaking `npm audit fix`（未用 `--force`、overrides、resolutions 或 audit ignore）。`npm audit` 从 **97（14 critical / 42 high / 39 moderate / 2 low）→ 52（5 critical / 24 high / 23 moderate）**；其中 39 个仅在 devDependency 树，`--omit=dev` 剩余 13 个均来自 Taro 构建链或不进入 weapp 的 H5 Swiper 链。**该组数字是 2026-08-07 合并当时的实测值**；2026-08-23 在同一 commit 上复测为 **56（6 critical / 28 high / 22 moderate）**、`--omit=dev` **14（3 critical / 1 high / 10 moderate）**，依赖树未变，差异来自 npm advisory 库新收录的漏洞，不是代码回退——引用这组数字前请自行复测。验证：**35 suites / 380 tests 全绿**、`^src/` TypeScript 错误仍为 7（新增 0）、weapp `Compiled successfully`、`dist` 748K；清理前后 `diff -r` 为 exit 0（35 个文件字节级一致）。
 - **v1.10.2（三项 MINOR 清债）已合并 main（2026-08-07，PR #7 rebase merge）**：`shareCard` 按卡片可用宽度与 `cook_time` 实测宽度动态计算菜名上限，逐字 `measureText` 后以 `…` 截断；食材结果卡与 result 卷轴卡的同源裸色值一并改用语义匹配的 `theme.$border`；result 菜行补齐 0.3s 淡入，并把 key 收窄为「抽取批次 + 槽位 + 菜名」，换菜只重挂变化行、其余行节点保持。新增长/短/刚好贴边菜名及单行重挂回归测试，版本升至 1.10.2。
   - 验证：**35 suites / 384 jest tests 全绿**；`taro build --type weapp` **Compiled successfully in 3.09s**；`dist` **748K**（预算 2MB）；`tsc --noEmit` 的 `^src/` 错误仍为 **7**（既有 TS6133，本次新增 0）。
@@ -53,7 +55,7 @@ src/
       shareCard.ts     「御厨手谕」Canvas 分享卡纯绘制函数
     recipe/            菜谱详情页（URL params 传 difficulty/cook_time）
     result/            结果页（今晚菜单）
-  components/          CountStepper / CustomMenuPopup / DigestCard / DrawCeremony / MenuGrid / RecipePopup
+  components/          CountStepper / CustomMenuPopup / DigestCard / DrawCeremony / MenuGrid
   hooks/               useDrawCeremony.ts（签筒抽取仪式状态机）
   services/api.ts      后端接口封装（trending/categories/health/recommend/recipes/digest…）
   data/                recipes.ts（RecipeOut→Recipe 映射 + 硬编码菜谱）/ defaultFoods.ts（硬编码食物）
@@ -70,6 +72,7 @@ src/
 
 ## 常用命令
 ```bash
+npm run typecheck     # TypeScript 检查，必须 exit 0
 npm run dev:weapp     # 开发模式（build:weapp --watch）
 npm run build:weapp   # 生产构建，产物在 dist/
 npx jest              # 跑测试（package.json 的 test 脚本是 jest --coverage）
@@ -88,12 +91,14 @@ npx jest              # 跑测试（package.json 的 test 脚本是 jest --cover
 - 上传压缩（es6/postcss/minified）已在 v1.7.0 于 project.config.json 开启。
 
 ## 进行中 / TODO
-**混血主题改版（→ v1.9.0）批1 已合并 main（2026-07-20，PR #1 rebase merge）**：主题 token 层、字体子集管线（真实产物 ~199KB）、MenuGrid（含展开限高内滚）、CountStepper、首页重构、tab 双行（衬线大字 PNG 图标 + 小字，未用 custom-tab-bar）。计划 `docs/plans/2026-07-20-hybrid-theme-redesign.md`，批2（抽取仪式+结果页）、批3（延伸+分享卡+版本 bump）待 Codex 执行。
+- **本次 Opus 5.5 独立审查未完成**：2026-10-26 两次 MCP 流式请求未返回完整文本，CLI 非流式重试返回 HTTP 504；不得标记为 Opus 审查通过。本地测试与迁移验证已完成，调用失败记录存于本机 output/daodichishayou-fixes-20261026。
+主题批 1–3、菜谱入口、分类小注与依赖清理均已完成并进入 v1.11.0 送审批次。当前待办是核实发布记录、完成本次候选的真机回归与发布。
 - **TODO（批2/批3 顺带）**：~~菜单格小字 fallback「私房甄选」重复感强~~ **已于 v1.10.1 完成**：① 后端 `GET /api/trending/categories/annotated`（v1.15.1 已上线）已由 `fetchCategoryNotes()` 接入，`getCategoryDisplay` 优先用后端 note ② 自定义分类固定「你的地盘听你的」
 - **真机待验证（批1 合并时未逐项确认）**：tab 双行效果与图标清晰度（如糊升 2x）、反馈钮 bottom 300rpx 新位置、菜单展开滚动手感
 - 零等待改造已收尾：v1.8.0 于 2026-07-20 发布，线上抽查通过。发布后留意小程序后台「运维中心」反馈。
 
-**已知非阻塞告警**：Jest 仍有历史 React `act(...)` warning；npm audit 报告 52 个依赖漏洞（5 critical / 24 high / 23 moderate）。其中 39 个为 devDependency-only；`npm audit --omit=dev` 的 13 个（3 critical / 10 moderate）仍由 Taro 4.1.11 的构建依赖及仅供 H5 的 `swiper` 传递链触发，未发现对应漏洞模块进入 weapp `dist`。非 breaking `npm audit fix` 已执行至无进一步变更；未使用 ignore、`--force` 或依赖覆盖掩盖，余项需等待 Taro 上游升级并做大版本兼容验证。Taro 自带的 `types/index.d.ts` 会无条件引用各平台 shim；清理后曾有 7 条 `node_modules` TS2688，其中 weapp / h5 / rn 3 条在清理前已存在，移除依赖实际新增 alipay / jd / swan / tt 4 条。现已启用 `"skipLibCheck": true`，将 `node_modules` 声明噪音从 101 条降为 0、TS2688 从 7 条降为 0，同时 `^src/` 的 7 条 TS6133 原样保留，未掩盖业务源码类型问题。`tsc --noEmit` 仍预期 exit 2，原因是这 7 条既有 src TS6133 加上 `config/` 的 1 条既有 TS6198，与 `skipLibCheck` 无关；本次刻意不处理 config TS6198，避免范围继续蔓延。
+**验证与历史告警**：本次 `npm run typecheck` 已 exit 0，原有 7 条 src TS6133 与 1 条 config TS6198 均已修复，未关闭 noUnused 检查。Jest 仍有历史 React `act(...)` warning。2026-08-07/08-23 的 npm audit 数字属于历史记录；本次未重新执行 audit，不应视为当前漏洞数量。Taro 非 weapp 类型 shim 的历史噪声仍由既有 skipLibCheck 处理。
+
 
 **审核上线前 · 代码质量清单**（微信包体/性能门槛）：
 - [x] 分包加载评估：**经实测判定无需执行**——完整 `dist` 748K（2M 上限的 36.5%），全部 `dist/pages` 156K，recipe 仅 20K；拆包收益小于跳转与首次加载成本。
@@ -110,7 +115,7 @@ npx jest              # 跑测试（package.json 的 test 脚本是 jest --cover
 
 ## 相关资源
 - 前端仓库：https://github.com/jasonxi89/daodichishayou
-- 后端仓库（本地）：`C:\Users\goodb\daodichishayou-backend` —— FastAPI + SQLite，部署在极空间 NAS Docker（`192.168.1.64:8900` / 外网 `https://food.zuitian.ai`）。
+- 后端仓库（本机）：`/Users/vn59ngs/Documents/personal/daodichishayou-backend` —— FastAPI + SQLite，部署在极空间 NAS Docker（`192.168.1.64:8900` / 外网 `https://food.zuitian.ai`）。
 - Memory 知识库（可能滞后，以仓库实况为准）：
   - `daodichishayou_progress.md` —— 完整开发进度 / 版本记录 / 前后端联调。
   - `wechat_mistakes.md` —— 小程序踩坑（TabBar、useDidShow 等）。

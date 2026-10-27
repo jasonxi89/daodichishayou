@@ -1,120 +1,40 @@
-# What to Eat — Food Decision Helper
-
-A WeChat Mini Program that helps indecisive eaters decide what to eat today.
-
-## Features
-
-- **Random Recommendations**: picks from 5 categories (Anything / Milk Tea / Healthy / Treat Yourself / Nearby)
-- **Multiple Results**: generate 1–10 non-repeating suggestions at once, adjustable count
-- **Swap Individual Items**: tap "Swap" on any result to refresh just that one
-- **Slot Machine Animation**: food names scroll rapidly before landing, adding fun
-
-## Tech Stack
-
-- **Framework**: [Taro](https://taro-docs.jd.com/) v4 + React
-- **Language**: TypeScript
-- **Styling**: Sass
-- **Build**: Webpack5
-
-## Supported Platforms
-
-- WeChat Mini Program
-
-## Quick Start
-
-```bash
-# Install dependencies
-npm install
-
-# WeChat Mini Program dev
-npm run dev:weapp
-```
-
-## Project Structure
-
-```
-├── config/               # Build config
-│   ├── dev.ts
-│   ├── index.ts
-│   └── prod.ts
-├── src/                  # Source code
-│   ├── pages/            # Pages
-│   ├── app.config.ts     # App config
-│   ├── app.scss          # Global styles
-│   ├── app.ts            # App entry
-│   └── index.html        # H5 entry
-├── types/                # Type definitions
-├── package.json
-└── tsconfig.json
-```
-
-## Build
-
-```bash
-# WeChat Mini Program
-npm run build:weapp
-```
-
----
-
 # 到底吃啥哟
 
-一款微信小程序，帮助选择困难症的你决定今天吃什么。
+一款帮助用户决定“今天吃什么”的微信小程序，使用 Taro 4.1.11、React 18、TypeScript 和 Sass。
 
-## 功能
+## 当前功能
 
-- 随机推荐：从五大分类（随便、奶茶类、瘦身餐、任性餐、附近）中随机推荐美食
-- 多结果生成：支持一次生成 1~10 个不重复推荐，份数自由调节
-- 单项换一换：对列表中不满意的结果，点击"换"按钮单独刷新
-- 滚动动画：点击开始后食物名称快速滚动，增加趣味性
+- **抽啥吃啥**：分类菜单、1–10 份不重复推荐、签筒抽取仪式、结果页与单项换菜。
+- **有啥做啥**：按已有食材和口味偏好推荐菜品，先看菜名，再按需加载流式做法；支持额外食材、加载更多与本地降级。
+- 菜谱详情、微信分享、自定义菜单与御厨纸感主题。
+- 后端真实热榜及每日快报；无有效热榜时不以 AI 生成结果充当热门数据，过期快报自动隐藏。
 
-## 技术栈
+## 版本
 
-- **框架**: [Taro](https://taro-docs.jd.com/) v4 + React
-- **语言**: TypeScript
-- **样式**: Sass
-- **构建**: Webpack5
+本地候选 **v1.11.1**，配套后端候选 **v1.15.4**。本次候选尚未上传或部署。
 
-## 支持平台
+最近有记录的微信送审版本为后台 **1.9.3**，对应源码 **v1.11.0 / e6c5b8a**。当前线上版本与发布日期待核验，详见 [发布记录](docs/RELEASE_STATUS.md)。
 
-- 微信小程序
-
-## 快速开始
+## 开发与验证
 
 ```bash
-# 安装依赖
-npm install
-
-# 微信小程序开发
+npm ci
+npm run typecheck
+npm test -- --runInBand
 npm run dev:weapp
 ```
 
-## 项目结构
+生产构建：`npm run build:weapp`，在微信开发者工具中导入仓库根目录，加载 dist。Jest 的 globalSetup 会先构建小程序，测试无需另跑一次构建。
 
-```
-├── config/               # 编译配置
-│   ├── dev.ts
-│   ├── index.ts
-│   └── prod.ts
-├── src/                  # 源代码
-│   ├── pages/            # 页面
-│   ├── app.config.ts     # 应用配置
-│   ├── app.scss          # 全局样式
-│   ├── app.ts            # 应用入口
-│   └── index.html        # H5 入口
-├── types/                # 类型定义
-├── package.json
-└── tsconfig.json
-```
+仅支持微信小程序。API 地址由 config/dev.ts 与 config/prod.ts 注入；生产地址为 https://food.zuitian.ai。
 
-## 构建
+## 结构
 
-```bash
-# 微信小程序
-npm run build:weapp
-```
+- src/pages/index、result：抽签与结果。
+- src/pages/ingredient、recipe：食材推荐与菜谱。
+- src/components：菜单、签筒、份数、快报与自定义菜单。
+- src/services/api.ts：后端接口与流式解析。
+- src/__tests__：页面、交互、数据与接口回归测试。
+- HANDOFF.md：历史决策、开发约定与待办。
 
-## 参考文档
-
-- [Taro 文档](https://taro-docs.jd.com/)
-- [微信小程序官方文档](https://developers.weixin.qq.com/miniprogram/dev/framework/)
+后端独立仓库：[daodichishayou-backend](https://github.com/jasonxi89/daodichishayou-backend)。

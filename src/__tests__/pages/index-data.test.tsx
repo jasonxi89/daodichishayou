@@ -44,7 +44,7 @@ describe('Index page – trending integration', () => {
     const IndexPage = loadIndexPage()
     render(<IndexPage />)
     expect(screen.getByText('热门')).toBeInTheDocument()
-    expect(screen.getByText('今日爆款')).toBeInTheDocument()
+    expect(screen.getByText('热榜待更新')).toBeInTheDocument()
   })
 
   it('calls fetchTrending and fetchCategories on load', async () => {
@@ -59,6 +59,22 @@ describe('Index page – trending integration', () => {
 
     expect(api.fetchTrending).toHaveBeenCalledWith(200)
     expect(api.fetchCategories).toHaveBeenCalled()
+  })
+
+  it('does not fabricate a hot list from old AI cache when there is no fresh ranking', async () => {
+    const api = require('../../services/api')
+    api.fetchTrending.mockResolvedValueOnce({ total: 0, items: [] })
+    mockGetStorageSync.mockImplementation((key: string) => key === 'aiCategoryCache'
+      ? { 热门推荐: { foods: ['旧AI热门菜'], expiresAt: Date.now() + 60000 } }
+      : {})
+    const mockUseLoad = taroMock.useLoad as jest.Mock
+    mockUseLoad.mockImplementationOnce((cb: () => void) => cb())
+    const IndexPage = loadIndexPage()
+    await act(async () => { render(<IndexPage />) })
+    fireEvent.click(screen.getByText('热门'))
+    expect(screen.getByRole('button', { name: '热门，热榜待更新' })).toHaveAttribute('aria-pressed', 'false')
+    expect(api.generateFoodsByCategory).not.toHaveBeenCalled()
+    expect(taroMock.showToast).toHaveBeenCalledWith({ title: '热榜待更新，先选其他分类吧', icon: 'none' })
   })
 
   it('merges backend categories into tabs regardless of food count', async () => {
@@ -142,8 +158,6 @@ describe('Index page – trending integration', () => {
   })
 
   it('each default category has at least 30 food items', () => {
-    // Import the module to access defaultFoodList
-    const indexModule = require('../../pages/index/index')
     // defaultFoodList is not exported, so we test indirectly:
     // render the page and verify all 12 categories are present
     const IndexPage = loadIndexPage()
