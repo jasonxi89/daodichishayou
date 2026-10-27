@@ -1,4 +1,4 @@
-import recipes, { getLocalRecipe, fetchRecipeFromAPI } from '../../data/recipes'
+import recipes, { getLocalRecipe } from '../../data/recipes'
 
 // ─────────────────────────────────────────────
 // getLocalRecipe – pure synchronous lookup

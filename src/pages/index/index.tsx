@@ -72,9 +72,6 @@ export default function Index() {
   // AI缓存是用户主动点击分类后按需生成的，最精准，优先级最高
   const mergedFoodList = useMemo(() => {
     const merged = { ...defaultFoodList, ...customFoodList }
-    if (trendingFoods.length > 0) {
-      merged['热门推荐'] = trendingFoods
-    }
     for (const [cat, foods] of Object.entries(trendingByCategory)) {
       if (!merged[cat] && foods.length >= 5) {
         merged[cat] = foods
@@ -86,6 +83,9 @@ export default function Index() {
         merged[cat] = entry.foods
       }
     }
+    // The hot list only represents observed backend data, never an AI or
+    // custom-menu fallback (including entries cached by older app versions).
+    merged['热门推荐'] = trendingFoods
     return merged
   }, [customFoodList, trendingFoods, trendingByCategory, aiCategoryCache])
   const allCategories = useMemo(() => {
@@ -106,8 +106,9 @@ export default function Index() {
     for (const cat of Object.keys(customFoodList)) {
       merged[cat] = CUSTOM_CATEGORY_NOTE
     }
+    merged['热门推荐'] = trendingFoods.length > 0 ? '近两日热选' : '热榜待更新'
     return merged
-  }, [backendCategoryNotes, customFoodList])
+  }, [backendCategoryNotes, customFoodList, trendingFoods.length])
 
   // 抽取仪式：结果不再留在首页，交给结果页
   const countRef = useRef(count)
@@ -261,6 +262,10 @@ export default function Index() {
   // 点击分类标签：切换分类 + 按需触发 AI 生成
   // 对于没有默认/自定义食物列表的分类，用 AI 生成精准的分类食物
   const handleCategoryClick = useCallback((cat: string) => {
+    if (cat === '热门推荐' && !mergedFoodList[cat]?.length) {
+      Taro.showToast({ title: '热榜待更新，先选其他分类吧', icon: 'none' })
+      return
+    }
     setActiveCategory(cat)
     const hasFoods = !!(mergedFoodList[cat] && mergedFoodList[cat].length > 0)
     if (

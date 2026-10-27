@@ -1,6 +1,6 @@
 {
   "name": "daodichishayou-taro",
-  "version": "1.11.0",
+  "version": "1.11.1",
   "private": true,
   "description": "到底吃啥哟",
   "templateInfo": {
@@ -10,6 +10,7 @@
     "framework": "React"
   },
   "scripts": {
+    "typecheck": "tsc --noEmit",
     "test": "jest --coverage",
     "test:watch": "jest --watch",
     "prepare": "husky",
