@@ -376,3 +376,16 @@
     .dish-row { padding: 0 0 16rpx; }
   }
 }
+
+.result-more {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-around;
+}
+
+.result-reason {
+  width: 100%;
+  padding: 14rpx 0;
+  .club-chip { flex: 1; padding: 8rpx; }
+}

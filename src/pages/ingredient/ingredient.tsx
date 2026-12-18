@@ -1,6 +1,6 @@
 import { View, Text, ScrollView, Canvas, Button } from '@tarojs/components'
 import Taro, { useShareAppMessage, useShareTimeline } from '@tarojs/taro'
-import { useState, useCallback, useRef, useEffect } from 'react'
+import { useState, useCallback, useRef, useEffect, useMemo } from 'react'
 import { findLocalRecipesByIngredients } from '../../data/recipes'
 import {
   fetchDishStepsStreaming,
@@ -14,6 +14,8 @@ import { LOADING_MESSAGES, makePrefetchKey, makeQuickPayload } from './recommend
 import PantryEditor, { usePantry } from './PantryEditor'
 import ShoppingList, { ShoppingButton, useShoppingList } from '../../components/ShoppingList'
 import { drawShareCard } from './shareCard'
+import { useCatalog } from '../../services/kitchen'
+import { allowed, useTaste } from '../../utils/taste'
 import './ingredient.scss'
 
 export { COMMON_INGREDIENTS } from './recommendationConfig'
@@ -33,6 +35,7 @@ function distinctDishes(dishes: QuickRecommendResponse['dishes'], existing: stri
 }
 
 export default function Ingredient() {
+  const { taste } = useTaste()
   const pantry = usePantry()
   const list = useShoppingList()
   const { selected, preference, allowExtra, remember } = pantry
@@ -46,6 +49,12 @@ export default function Ingredient() {
   const [loadingMore, setLoadingMore] = useState(false)
   const [fallback, setFallback] = useState<'network' | 'empty' | null>(null)
   const hasResults = dishes.length > 0 || !!fallback
+  const catalog = useCatalog()
+  const withheld = useMemo(() => dishes.map(dish =>
+    catalog.muted.includes(dish.name) || !allowed(taste, dish.name, dish.ingredients)
+  ), [dishes, taste, catalog])
+  const visibleDishes = useMemo(() => dishes.filter((_, i) => !withheld[i]), [dishes, withheld])
+  const hidden = dishes.length - visibleDishes.length
   const shareImage = useRef({ key: '', path: '' })
   const prefetchRef = useRef<{
     key: string
@@ -119,12 +128,12 @@ export default function Ingredient() {
 
   // Step deltas update frequently. Only redraw when the visible card data changes.
   useEffect(() => {
-    const key = JSON.stringify([selected, dishes.slice(0, 4).map(dish => [dish.name, dish.cook_time])])
+    const key = JSON.stringify([selected, visibleDishes.slice(0, 4).map(dish => [dish.name, dish.cook_time])])
     if (key === shareImage.current.key) return
     // A delayed canvas callback can only write to its own card.
     const image = { key, path: '' }
     shareImage.current = image
-    if (!dishes.length) return
+    if (!visibleDishes.length) return
     const query = Taro.createSelectorQuery()
     query.select('#shareCanvas').fields({ node: true, size: true }).exec((res) => {
       if (image !== shareImage.current || !res[0]?.node) return
@@ -137,7 +146,7 @@ export default function Ingredient() {
       ctx.scale(dpr, dpr)
 
       drawShareCard(ctx, {
-        dishes,
+        dishes: visibleDishes,
         ingredients: selected,
         dateLabel: getDateShort(),
         width: W,
@@ -155,10 +164,10 @@ export default function Ingredient() {
         fail: () => { image.path = '' },
       })
     })
-  }, [dishes, selected])
+  }, [visibleDishes, selected])
 
   const shareDetails = () => {
-    const names = dishes.slice(0, 3).map(dish => dish.name).join('、')
+    const names = visibleDishes.slice(0, 3).map(dish => dish.name).join('、')
     const title = names ? `这几道菜你想吃哪道？${names}` : '冰箱里有啥？一起看看能做什么'
     return {
       title: Array.from(title).slice(0, 48).join(''),
@@ -324,6 +333,7 @@ export default function Ingredient() {
         },
       )
       if (!ownsRequest()) return
+      if(fullDish.name.trim()!==dish.name.trim())throw new Error('菜名与做法不符')
       setDishes(prev => prev.map((item, dishIndex) => (
         dishIndex === index && item.name === dish.name
           ? { ...item, ...fullDish, detailStatus: 'complete' as const }
@@ -368,7 +378,8 @@ export default function Ingredient() {
                 <Button className='pantry-link' onClick={handleRecommend}>重试</Button>
               </View>
             )}
-            {dishes.map((dish, index) => (
+            {hidden>0&&<Text className='club-note'>按可用状态和口味设置隐藏了 {hidden} 道菜。未列出的配料仍需确认。</Text>}
+            {dishes.map((dish, index) => withheld[index] ? null : (
               <DishCard
                 key={`${resultGenerationRef.current}:${dish.name}:${index}`}
                 dish={dish}

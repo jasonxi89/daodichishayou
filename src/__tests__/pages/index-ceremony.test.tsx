@@ -245,7 +245,7 @@ describe('Index draw context and recovery', () => {
     const IndexPage = loadIndexPage()
     render(<IndexPage />)
 
-    fireEvent.click(screen.getByRole('button', { name: '增加份数' }))
+    fireEvent.click(screen.getByRole('button', { name: '增加道数' }))
     startCeremony()
 
     const handler = mockEventCenter.on.mock.calls.find(([event]) => event === 'ddcsy:redraw')![1]

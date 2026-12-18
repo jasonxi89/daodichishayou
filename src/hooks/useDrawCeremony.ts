@@ -1,5 +1,6 @@
 import Taro from '@tarojs/taro'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { ordered, readTaste } from '../utils/taste'
 import { EMPTY_MENU } from '../utils/toastCopy'
 
 export type DrawPhase = 'idle' | 'shaking' | 'rising' | 'done'
@@ -26,15 +27,17 @@ const RISE_MS = 500
 
 function pickUnique(pool: string[], count: number, previous: string[]): string[] {
   const shuffled = [...pool]
+  const taste = readTaste()
   for (let i = shuffled.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1))
     ;[shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]]
   }
   // Prefer new dishes on redraw. A small menu should still fill every slot.
   const used = new Set(previous)
+  const ranked = taste.likes.length || taste.less.length ? ordered(shuffled, taste) : shuffled
   return [
-    ...shuffled.filter(food => !used.has(food)),
-    ...shuffled.filter(food => used.has(food)),
+    ...ranked.filter(food => !used.has(food)),
+    ...ranked.filter(food => used.has(food)),
   ].slice(0, count)
 }
 

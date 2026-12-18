@@ -9,6 +9,7 @@ export interface MenuGridProps {
   loadingCategory: string | null
   notes?: Record<string, string>
   onSelect: (category: string) => void
+  onTaste?: () => void
   onCustomize: () => void
 }
 
@@ -18,6 +19,7 @@ export default function MenuGrid({
   loadingCategory,
   notes,
   onSelect,
+  onTaste,
   onCustomize,
 }: MenuGridProps) {
   const [expanded, setExpanded] = useState(false)
@@ -33,6 +35,7 @@ export default function MenuGrid({
         <View className='menu-grid-heading'>
           <Text className='menu-grid-title'>挑个口味</Text>
         </View>
+        {onTaste && <Button className='menu-feedback' aria-label='口味和收藏' onClick={onTaste}>口味收藏</Button>}
         <Button className='menu-feedback' openType='feedback'>反馈</Button>
         <Button
           className='menu-customize'

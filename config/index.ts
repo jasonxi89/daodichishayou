@@ -21,6 +21,8 @@ export default defineConfig<'webpack5'>(async (merge) => {
       "@tarojs/plugin-generator"
     ],
     defineConstants: {
+      TAKEAWAY_APP_ID: JSON.stringify(process.env.TAKEAWAY_APP_ID || ''),
+      TAKEAWAY_PATH: JSON.stringify(process.env.TAKEAWAY_PATH || ''),
     },
     copy: {
       patterns: [

@@ -96,7 +96,7 @@ describe('Index page – initial render', () => {
     const IndexPage = loadIndexPage()
     render(<IndexPage />)
     expect(screen.getByText('壹')).toBeInTheDocument()
-    expect(screen.getByText('份数')).toBeInTheDocument()
+    expect(screen.getByText('道数')).toBeInTheDocument()
   })
 
   it('does not render 分享美食 or 查看菜谱 buttons before selection', () => {
@@ -123,7 +123,7 @@ describe('Index page – count selector', () => {
     const IndexPage = loadIndexPage()
     render(<IndexPage />)
 
-    fireEvent.click(screen.getByRole('button', { name: '增加份数' }))
+    fireEvent.click(screen.getByRole('button', { name: '增加道数' }))
 
     expect(screen.getByText('贰')).toBeInTheDocument()
   })
@@ -132,10 +132,10 @@ describe('Index page – count selector', () => {
     const IndexPage = loadIndexPage()
     render(<IndexPage />)
 
-    fireEvent.click(screen.getByRole('button', { name: '增加份数' }))
+    fireEvent.click(screen.getByRole('button', { name: '增加道数' }))
     expect(screen.getByText('贰')).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: '减少份数' }))
+    fireEvent.click(screen.getByRole('button', { name: '减少道数' }))
     expect(screen.getByText('壹')).toBeInTheDocument()
   })
 
@@ -143,7 +143,7 @@ describe('Index page – count selector', () => {
     const IndexPage = loadIndexPage()
     render(<IndexPage />)
 
-    const minusBtn = screen.getByRole('button', { name: '减少份数' })
+    const minusBtn = screen.getByRole('button', { name: '减少道数' })
     fireEvent.click(minusBtn)
     fireEvent.click(minusBtn)
 
@@ -155,11 +155,11 @@ describe('Index page – count selector', () => {
     render(<IndexPage />)
 
     for (let i = 0; i < 15; i++) {
-      fireEvent.click(screen.getByRole('button', { name: '增加份数' }))
+      fireEvent.click(screen.getByRole('button', { name: '增加道数' }))
     }
 
     expect(screen.getByText('拾')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: '增加份数' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: '增加道数' })).toBeDisabled()
   })
 })
 
@@ -400,8 +400,8 @@ describe('Index page – draw ceremony entry', () => {
     const IndexPage = loadIndexPage()
     render(<IndexPage />)
 
-    fireEvent.click(screen.getByRole('button', { name: '增加份数' }))
-    fireEvent.click(screen.getByRole('button', { name: '增加份数' }))
+    fireEvent.click(screen.getByRole('button', { name: '增加道数' }))
+    fireEvent.click(screen.getByRole('button', { name: '增加道数' }))
     fireEvent.click(screen.getByRole('button', { name: '为我定夺' }))
 
     await act(async () => {

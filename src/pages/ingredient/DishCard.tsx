@@ -2,12 +2,17 @@ import { Button, Text, View } from '@tarojs/components'
 import type { QuickDish, RecommendedDish } from '../../services/api'
 import { classifyProtein, getFoodEmoji } from '../../utils/foodMeta'
 import { extraShoppingItems } from '../../utils/shopping'
+import { credit } from '../../services/kitchen'
+import RecipeFeedback from '../../components/RecipeFeedback'
 import CookingSteps from '../../components/CookingSteps'
 
 export type DisplayDish = QuickDish & Partial<Pick<
   RecommendedDish,
   'ingredients' | 'steps' | 'extra_ingredients'
 >> & {
+  source?: string
+  id?: number
+  tier?: string
   detailStatus?: 'idle' | 'streaming' | 'complete' | 'error'
 }
 
@@ -70,7 +75,7 @@ export default function DishCard({ dish, expanded, onToggle, onRetry, onAdd }: D
                 })}
               </View>
               {extras.length > 0 && <Text className='extra-hint'>{EXTRA_MARKER} = 需额外购买</Text>}
-              {ready && (
+              {expanded && ready && (
                 <Button className='shopping-add' onClick={() => onAdd(dish.name, extras.length ? extras : ingredients)}>
                   {extras.length ? '把缺的加入买菜清单' : '加入买菜清单'}
                 </Button>
@@ -83,6 +88,8 @@ export default function DishCard({ dish, expanded, onToggle, onRetry, onAdd }: D
               <CookingSteps steps={steps} />
             </View>
           )}
+          {ready && <Text className='club-caption'>{dish.source ? credit(dish) : '智能推荐 · 可能由 AI 生成，请核对食材与熟度'}</Text>}
+          {ready && expanded && <RecipeFeedback name={dish.name} id={dish.id} />}
           {dish.detailStatus === 'streaming' && <Text className='dish-summary'>做法加载中...</Text>}
         </View>
       )}

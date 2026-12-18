@@ -66,7 +66,7 @@ export default function DrawCeremony({
       </View>
       <Text className='ceremony__motto'>心诚则灵 · 摇签三下</Text>
       <Text className='ceremony__caption'>
-        {`${category} · ${toZhNumber(servings)}份 · 第 ${drawIndex} 抽`}
+        {`${category} · ${toZhNumber(servings)}道 · 第 ${drawIndex} 抽`}
       </Text>
       <Text className='ceremony__hint'>等不及？轻点签筒直接揭晓</Text>
 

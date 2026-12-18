@@ -19,11 +19,11 @@ export default function CountStepper({
   const atMax = value >= max
 
   return (
-    <View className='count-stepper' aria-label={`份数，当前${value}份`}>
-      <Text className='count-stepper__label'>份数</Text>
+    <View className='count-stepper' aria-label={`道数，当前${value}道`}>
+      <Text className='count-stepper__label'>道数</Text>
       <Button
         className='count-stepper__control'
-        aria-label='减少份数'
+        aria-label='减少道数'
         disabled={atMin}
         onClick={() => !atMin && onChange(value - 1)}
       >
@@ -34,7 +34,7 @@ export default function CountStepper({
       </Text>
       <Button
         className='count-stepper__control'
-        aria-label='增加份数'
+        aria-label='增加道数'
         disabled={atMax}
         onClick={() => !atMax && onChange(value + 1)}
       >
