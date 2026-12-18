@@ -1,6 +1,7 @@
 import React from 'react'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import * as taroMock from '@tarojs/taro'
+import { incrementWeeklyDrawCount } from '../../utils/drawStats'
 
 jest.mock('../../data/recipes', () => ({
   __esModule: true,
@@ -16,8 +17,7 @@ jest.mock('../../utils/drawStats', () => ({
   incrementWeeklyDrawCount: jest.fn(() => 1),
 }))
 
-// eslint-disable-next-line @typescript-eslint/no-var-requires
-const mockIncrementWeekly = require('../../utils/drawStats').incrementWeeklyDrawCount as jest.Mock
+const mockIncrementWeekly = incrementWeeklyDrawCount as jest.Mock
 
 const mockGetStorageSync = taroMock.getStorageSync as jest.Mock
 const mockNavigateBack = taroMock.navigateBack as jest.Mock
@@ -232,7 +232,7 @@ describe('Result page', () => {
 
     fireEvent.click(screen.getByRole('button', { name: '再抽' }))
 
-    expect(mockEventCenter.trigger).toHaveBeenCalledWith('ddcsy:redraw')
+    expect(mockEventCenter.trigger).toHaveBeenCalledWith('ddcsy:redraw', DRAW.foods)
     expect(mockNavigateBack).toHaveBeenCalled()
   })
 
@@ -265,5 +265,65 @@ describe('Result page', () => {
     const list = container.querySelector('.dish-list')
     expect(list).toBeInTheDocument()
     expect(list).toHaveAttribute('scroll-y')
+  })
+})
+
+describe('deciding and sharing a meal', () => {
+  beforeEach(() => jest.clearAllMocks())
+  afterEach(() => jest.restoreAllMocks())
+
+  it('saves only the accepted dishes, including swaps, without opening share', () => {
+    jest.spyOn(Math, 'random').mockReturnValue(0)
+    mountResult()
+    const save = taroMock.setStorageSync as jest.Mock
+    fireEvent.click(screen.getByRole('button', { name: '换掉清炒西兰花' }))
+    expect(save).not.toHaveBeenCalledWith('mealHistory:v1', expect.anything())
+    const confirm = screen.getByRole('button', { name: '就它了！' })
+    fireEvent.click(confirm)
+    expect(save).toHaveBeenCalledWith('mealHistory:v1', [
+      expect.objectContaining({ foods: ['红烧肉', '糖醋排骨', '番茄蛋汤'] }),
+    ])
+    expect(screen.getByRole('button', { name: '已记下' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: '分享这份菜单' })).toBeEnabled()
+    fireEvent.click(screen.getByText('撤销换菜'))
+    expect(screen.getByText('清炒西兰花')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '更新这餐' })).toBeEnabled()
+  })
+
+  it('tries unseen dishes before returning to previously rejected ones', () => {
+    jest.spyOn(Math, 'random').mockReturnValue(0)
+    mountResult()
+    fireEvent.click(screen.getByRole('button', { name: '换掉清炒西兰花' }))
+    fireEvent.click(screen.getByRole('button', { name: '换掉糖醋排骨' }))
+    expect(screen.getByText('蒜蓉生菜')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: '换掉蒜蓉生菜' }))
+    expect(screen.getByText('清炒西兰花')).toBeInTheDocument()
+  })
+
+  it('does not claim a meal was saved if the local write fails', () => {
+    mountResult()
+    ;(taroMock.setStorageSync as jest.Mock).mockImplementationOnce(() => { throw new Error('full') })
+    fireEvent.click(screen.getByText('就它了！'))
+    expect(screen.getByText('就它了！')).toBeEnabled()
+    expect(mockShowToast).toHaveBeenCalledWith(expect.objectContaining({ title: expect.stringContaining('没能保存') }))
+  })
+
+  it('offers a complete text copy when a menu is too long for the share link', () => {
+    const foods = ['番茄'.repeat(70), '番茄蛋汤']
+    mountResult({ ...DRAW, foods })
+    fireEvent.click(screen.getByText('复制完整菜单'))
+    expect(taroMock.setClipboardData).toHaveBeenCalledWith(expect.objectContaining({ data: foods.join('、') }))
+  })
+
+  it('opens a shared menu without accessing the recipient’s own draw', () => {
+    mockUseLoad.mockImplementationOnce(cb => cb({ menu: encodeURIComponent('["番茄炒蛋","100% 果汁"]') }))
+    const ResultPage = loadResultPage()
+    render(<ResultPage />)
+    expect(screen.getByText('100% 果汁')).toBeInTheDocument()
+    expect(mockGetStorageSync).not.toHaveBeenCalled()
+    expect(mockIncrementWeekly).not.toHaveBeenCalled()
+    expect(screen.queryByText('换一换')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByText('我也抽一签'))
+    expect(taroMock.switchTab).toHaveBeenCalledWith({ url: '/pages/index/index' })
   })
 })

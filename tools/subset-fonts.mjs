@@ -7,13 +7,12 @@
  * - https://github.com/google/fonts/tree/main/ofl/zcoolkuaile
  * into tools/fonts-src before running `npm run subset-fonts`.
  */
-import { createRequire } from 'node:module'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const require = createRequire(import.meta.url)
-const Fontmin = require('fontmin')
+import Fontmin from 'fontmin'
+
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const SOURCE_DIR = path.join(ROOT, 'tools/fonts-src')
 const OUTPUT_DIR = path.join(ROOT, 'src/assets/fonts')
@@ -28,6 +27,8 @@ const fonts = [
   {
     input: 'ZCOOLKuaiLe-Regular.ttf',
     output: 'zcoolKuaiLe.ts',
+    // Only the action buttons, question mark and badges use this face.
+    chars: '？手感不错！天意如此就吃这个换一换它了已记下更新这餐我也抽一签开做重新推荐分享菜谱给朋友',
   },
 ]
 
@@ -59,7 +60,7 @@ async function main() {
   let totalBytes = 0
   for (const font of fonts) {
     const input = path.join(SOURCE_DIR, font.input)
-    const contents = await subsetFont(input, text)
+    const contents = await subsetFont(input, font.chars ?? text)
     totalBytes += contents.length
     const dataUrl = `data:font/woff;base64,${contents.toString('base64')}`
     await writeFile(

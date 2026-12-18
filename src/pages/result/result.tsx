@@ -1,12 +1,15 @@
 import { Button, ScrollView, Text, View } from '@tarojs/components'
 import Taro, { useLoad, useShareAppMessage } from '@tarojs/taro'
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import type { DrawResult } from '../../utils/drawContract'
 import { HOME_PAGE, LAST_RESULT_KEY, REDRAW_EVENT } from '../../utils/drawContract'
-import { incrementWeeklyDrawCount } from '../../utils/drawStats'
+import { getWeeklyDrawCount, incrementWeeklyDrawCount } from '../../utils/drawStats'
 import { classifyProtein, getFoodEmoji } from '../../utils/foodMeta'
 import { toZhNumber } from '../../utils/zhNumber'
 import { getDateLine } from '../../utils/dateLabel'
+import { confirmMeal } from '../../utils/mealHistory'
+import { readLocal, uniqueNames } from '../../utils/localData'
+import { type MenuState, readSharedFoods, shareMenu, swapDish } from '../../utils/menu'
 import { CHEF_ERROR } from '../../utils/toastCopy'
 import './result.scss'
 
@@ -19,137 +22,177 @@ const PROTEIN_CLASS = {
 } as const
 
 const isStringList = (value: unknown): value is string[] =>
-  Array.isArray(value) && value.every(item => typeof item === 'string')
+  Array.isArray(value) && value.every(item => typeof item === 'string' && !!item.trim())
 
-// Storage survives app upgrades, so the stored shape is untrusted input.
-// A TypeScript cast alone would let a stale payload crash the swap handler.
 function readDraw(): DrawResult | null {
-  try {
-    const stored = Taro.getStorageSync(LAST_RESULT_KEY) as Partial<DrawResult> | undefined
-    if (!stored || typeof stored !== 'object') return null
-    if (!isStringList(stored.foods) || stored.foods.length === 0) return null
-    if (!isStringList(stored.pool)) return null
-    if (!Number.isFinite(stored.ts)) return null
-    if (!Number.isInteger(stored.drawIndex)) return null
-    return stored as DrawResult
-  } catch {
-    return null
-  }
+  const stored = readLocal(LAST_RESULT_KEY) as Partial<DrawResult> | undefined
+  if (!stored || typeof stored !== 'object') return null
+  if (!isStringList(stored.foods) || !stored.foods.length || stored.foods.length > 10) return null
+  if (!isStringList(stored.pool) || typeof stored.category !== 'string') return null
+  if (!Number.isFinite(stored.ts) || !Number.isInteger(stored.drawIndex)) return null
+  return stored as DrawResult
 }
 
 export default function Result() {
   const [draw, setDraw] = useState<DrawResult | null>(null)
-  const [foods, setFoods] = useState<string[]>([])
+  const [menu, setMenu] = useState<MenuState>({ foods: [], seen: [] })
+  const [confirmed, setConfirmed] = useState<string[]>([])
   const [weeklyCount, setWeeklyCount] = useState(0)
-
-  // useLoad must run its side effects once even if the host re-invokes it.
   const loadedRef = useRef(false)
 
-  useLoad(() => {
+  useLoad(params => {
     if (loadedRef.current) return
     loadedRef.current = true
+
+    if (params?.menu !== undefined) {
+      const shared = readSharedFoods(params.menu)
+      if (shared) {
+        setMenu({ foods: shared, seen: shared })
+      } else {
+        Taro.showToast({ title: '这张菜单打不开了', icon: 'none' })
+        Taro.reLaunch({ url: HOME_PAGE })
+      }
+      return
+    }
 
     const stored = readDraw()
     if (!stored) {
       Taro.showToast({ title: CHEF_ERROR, icon: 'none' })
-      // Scene-code or restored entry can make this the only page on the stack.
       Taro.navigateBack({ fail: () => Taro.reLaunch({ url: HOME_PAGE }) })
       return
     }
     setDraw(stored)
-    setFoods(stored.foods)
-    setWeeklyCount(incrementWeeklyDrawCount())
+    setMenu({ foods: stored.foods, seen: stored.foods })
+    try {
+      setWeeklyCount(incrementWeeklyDrawCount())
+    } catch {
+      setWeeklyCount(getWeeklyDrawCount())
+    }
   })
 
-  // Deduplicated so an accidentally repeated pool entry does not get double odds.
-  const uniquePool = useMemo(() => [...new Set(draw?.pool ?? [])], [draw])
-  const hasSpare = uniquePool.some(name => !foods.includes(name))
+  const pool = useMemo(() => uniqueNames(draw?.pool), [draw])
+  const { foods, seen, undo } = menu
+  const hasSpare = pool.some(name => !foods.includes(name))
+  const remaining = pool.filter(name => !seen.includes(name)).length
+  const saved = confirmed.length === foods.length && foods.every((name, i) => confirmed[i] === name)
 
-  const refreshDish = useCallback((index: number) => {
-    setFoods(current => {
-      const taken = new Set(current)
-      const available = uniquePool.filter(name => !taken.has(name))
-      if (available.length === 0) return current
-      const replacement = available[Math.floor(Math.random() * available.length)]
-      return current.map((name, i) => (i === index ? replacement : name))
-    })
-  }, [uniquePool])
+  const refreshDish = (index: number) => {
+    const roll = Math.random()
+    setMenu(current => swapDish(current, index, pool, roll))
+  }
 
-  const handleRedraw = useCallback(() => {
-    Taro.eventCenter.trigger(REDRAW_EVENT)
-    Taro.navigateBack()
-  }, [])
+  const confirm = () => {
+    if (draw && !saved && confirmMeal(draw, foods)) {
+      setConfirmed(foods)
+      Taro.showToast({ title: '已存到「最近吃过」', icon: 'none' })
+    }
+  }
 
-  const openRecipe = useCallback((food: string) => {
-    Taro.navigateTo({ url: `/pages/recipe/recipe?name=${encodeURIComponent(food)}` })
-  }, [])
+  const handleRedraw = () => {
+    if (hasSpare) Taro.eventCenter.trigger(REDRAW_EVENT, foods)
+    Taro.navigateBack({ fail: () => Taro.reLaunch({ url: HOME_PAGE }) })
+  }
 
-  useShareAppMessage(() => ({
-    title: foods.length > 0 ? `今晚吃：${foods.join('、')}` : '不知道吃啥？来抽一签',
-    path: HOME_PAGE,
-  }))
+  const share = useMemo(() => shareMenu(foods), [foods])
+  useShareAppMessage(() => share)
+  if (!foods.length) return null
 
-  if (!draw) return null
+  const hint = !hasSpare
+    ? '这个分类的菜都在这里了'
+    : remaining ? `还有 ${remaining} 道没试过` : '都试过啦，再换就从头选'
 
   return (
     <View className='result paper-texture'>
       <View className='result__divider' />
-      <Text className='result__eyebrow'>今晚菜单已定</Text>
+      <Text className='result__eyebrow'>
+        {draw ? `${draw.category} · ${foods.length} 道菜` : '朋友分享的菜单'}
+      </Text>
 
-      <View className='scroll-card'>
+      <View className={`scroll-card ${foods.length === 1 ? 'scroll-card--single' : ''}`}>
         <View className='scroll-card__gold' />
         <View className='scroll-card__badge'>
-          <Text className='scroll-card__badge-text'>天意如此！</Text>
+          <Text className='scroll-card__badge-text'>{draw && saved ? '就吃这个！' : '天意如此！'}</Text>
         </View>
-        <Text className='scroll-card__date'>{`─ ${getDateLine(new Date(draw.ts))} ─`}</Text>
-
+        <Text className='scroll-card__date'>{draw ? getDateLine(new Date(draw.ts)) : '一起吃饭吧'}</Text>
         <ScrollView scrollY className='dish-list'>
           {foods.map((food, index) => (
-            <View className='dish-row' key={`${draw.drawIndex}-${index}-${food}`}>
+            <View className='dish-row' key={`${draw?.drawIndex}-${index}-${food}`}>
               <Text className='dish-row__index'>{toZhNumber(index + 1)}</Text>
               <Text className={`dish-chip dish-chip--${PROTEIN_CLASS[classifyProtein(food)]}`} aria-hidden>
                 {getFoodEmoji(food)}
               </Text>
               <Text className='dish-row__name'>{food}</Text>
-              <Button
-                className='dish-row__recipe'
-                aria-label={`查看${food}的菜谱`}
-                onClick={() => openRecipe(food)}
-              >
-                菜谱
-              </Button>
-              <Button
-                className='dish-row__refresh'
-                aria-label={`换掉${food}`}
-                disabled={!hasSpare}
-                onClick={() => refreshDish(index)}
-              >
-                换一换
-              </Button>
+              <View className='dish-row__actions'>
+                <Button
+                  className='dish-row__recipe'
+                  aria-label={`查看${food}的菜谱`}
+                  onClick={() => Taro.navigateTo({ url: `/pages/recipe/recipe?name=${encodeURIComponent(food)}` })}
+                >
+                  菜谱
+                </Button>
+                {draw && (
+                  <Button
+                    className='dish-row__refresh'
+                    aria-label={`换掉${food}`}
+                    disabled={!hasSpare}
+                    onClick={() => refreshDish(index)}
+                  >
+                    换一换
+                  </Button>
+                )}
+              </View>
             </View>
           ))}
         </ScrollView>
 
         <View className='scroll-card__footer'>
-          <Text className='scroll-card__note'>荤素得当 · 御厨手谕</Text>
-          <View className='seal'>
-            <Text className='seal__text'>大厨认证</Text>
-          </View>
+          <Text className='scroll-card__note'>{draw ? hint : '点菜谱看做法'}</Text>
+          {undo ? (
+            <Button className='scroll-card__undo' onClick={() => setMenu(undo)}>撤销换菜</Button>
+          ) : (
+            <View className='seal'><Text className='seal__text'>大厨认证</Text></View>
+          )}
         </View>
       </View>
 
-      <Text className='result__easter-egg'>
-        {`本周第 ${weeklyCount} 次听天由命${weeklyCount >= LUCKY_THRESHOLD ? ' · 已解锁「干饭锦鲤」' : ''}`}
-      </Text>
-
-      <View className='result__actions'>
-        <Button className='result__secondary' aria-label='再抽' onClick={handleRedraw}>
-          再抽
-        </Button>
-        <Button className='result__primary' openType='share' aria-label='就它了，分享这份菜单'>
-          就它了！
-        </Button>
+      <View className='result__tools'>
+        {!!draw && weeklyCount > 0 && (
+          <Text className='result__easter-egg'>
+            {`本周第 ${weeklyCount} 次听天由命${weeklyCount >= LUCKY_THRESHOLD ? ' · 已解锁「干饭锦鲤」' : ''}`}
+          </Text>
+        )}
+        {share.path === HOME_PAGE ? (
+          <Button
+            className='result__share'
+            onClick={() => Taro.setClipboardData({
+              data: foods.join('、'),
+              fail: () => Taro.showToast({ title: '复制失败，请重试', icon: 'none' }),
+            })}
+          >
+            复制完整菜单
+          </Button>
+        ) : (
+          <Button className='result__share' openType='share' aria-label='分享这份菜单'>分享菜单</Button>
+        )}
       </View>
+
+      {draw ? (
+        <View className='result__bottom'>
+          <Text className='result__hint' aria-live='polite'>
+            {saved ? '已存到「最近吃过」' : confirmed.length ? '重新确认会更新这餐记录' : '确认后记入本机的「最近吃过」'}
+          </Text>
+          <View className='result__actions'>
+            <Button className='result__secondary' onClick={handleRedraw}>{hasSpare ? '再抽' : '换分类'}</Button>
+            <Button className='result__primary' disabled={saved} onClick={confirm}>
+              {saved ? '已记下' : confirmed.length ? '更新这餐' : '就它了！'}
+            </Button>
+          </View>
+        </View>
+      ) : (
+        <View className='result__actions'>
+          <Button className='result__primary' onClick={() => Taro.switchTab({ url: HOME_PAGE })}>我也抽一签</Button>
+        </View>
+      )}
     </View>
   )
 }

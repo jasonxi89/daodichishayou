@@ -91,7 +91,9 @@ export function drawShareCard(
     + (ingredients.length > 5 ? ' ...' : '')
   ctx.fillStyle = '#a3803f'
   ctx.font = '13px sans-serif'
-  ctx.fillText(`${ingredientLine} · ${dateLabel}`, width / 2, cardY + 58)
+  const dateSuffix = ` · ${dateLabel}`
+  const visibleIngredients = truncateText(ctx, ingredientLine, cardWidth - 48 - ctx.measureText(dateSuffix).width)
+  ctx.fillText(visibleIngredients + dateSuffix, width / 2, cardY + 58)
 
   ctx.strokeStyle = '#efe5cf'
   ctx.lineWidth = 1

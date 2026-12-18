@@ -1,0 +1,49 @@
+@use '../../styles/theme' as theme;
+@use '../../styles/popup-base' as popup;
+
+.paper-overlay {
+  @include popup.overlay;
+}
+
+.paper-sheet {
+  @include popup.sheet;
+  display: flex;
+  flex-direction: column;
+  max-height: 84vh;
+  overflow: hidden;
+  padding: 20rpx 36rpx calc(24rpx + env(safe-area-inset-bottom));
+  border-top: 6rpx solid theme.$gold;
+}
+
+.paper-sheet__heading {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 4rpx solid theme.$ink;
+}
+
+.paper-sheet__title {
+  color: theme.$ink;
+  font: 900 36rpx/1.4 theme.$serif-stack;
+  letter-spacing: 4rpx;
+}
+
+.paper-sheet__close {
+  width: 88rpx;
+  height: 88rpx;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  color: theme.$ink-sub;
+  font-size: 28rpx;
+  line-height: 88rpx;
+
+  &::after { border: 0; }
+}
+
+.paper-sheet__scroll {
+  min-height: 0;
+  max-height: 56vh;
+  flex: 0 1 auto;
+}

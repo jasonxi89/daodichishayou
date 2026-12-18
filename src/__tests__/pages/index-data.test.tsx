@@ -40,9 +40,9 @@ describe('Index page – trending integration', () => {
     mockGetStorageSync.mockReturnValue({})
   })
 
-  it('热门推荐 uses the approved display label and note', () => {
+  it('热门推荐 uses the approved display label and note', async () => {
     const IndexPage = loadIndexPage()
-    render(<IndexPage />)
+    await act(async () => { render(<IndexPage />) })
     expect(screen.getByText('热门')).toBeInTheDocument()
     expect(screen.getByText('热榜待更新')).toBeInTheDocument()
   })
@@ -135,7 +135,7 @@ describe('Index page – trending integration', () => {
     mockUseLoad.mockImplementationOnce((cb: () => void) => cb())
 
     const IndexPage = loadIndexPage()
-    render(<IndexPage />)
+    await act(async () => { render(<IndexPage />) })
 
     // Wait for state update
     await waitFor(() => {
@@ -145,7 +145,7 @@ describe('Index page – trending integration', () => {
     })
   })
 
-  it('gracefully handles API failure without crashing', () => {
+  it('gracefully handles API failure without crashing', async () => {
     const api = require('../../services/api')
     api.fetchTrending.mockRejectedValueOnce(new Error('Network error'))
     api.fetchCategories.mockRejectedValueOnce(new Error('Network error'))
@@ -154,14 +154,13 @@ describe('Index page – trending integration', () => {
     mockUseLoad.mockImplementationOnce((cb: () => void) => cb())
 
     const IndexPage = loadIndexPage()
-    expect(() => render(<IndexPage />)).not.toThrow()
+    await act(async () => { render(<IndexPage />) })
+    expect(screen.getByLabelText('为我定夺')).toBeEnabled()
   })
 
-  it('each default category has at least 30 food items', () => {
-    // defaultFoodList is not exported, so we test indirectly:
-    // render the page and verify all 12 categories are present
+  it('exposes every default category after expansion', async () => {
     const IndexPage = loadIndexPage()
-    render(<IndexPage />)
+    await act(async () => { render(<IndexPage />) })
     expandMoreCategories()
     const categories = ['随便', '家常下饭', '嗦粉吃面', '火锅烫涮', '烧烤撸串', '街头小吃', '异国风味', '奶茶续命', '甜品诱惑', '轻食减脂', '深夜食堂']
     categories.forEach(cat => {
@@ -415,7 +414,7 @@ describe('Index page – bulk category fetch', () => {
     mockUseLoad.mockImplementationOnce((cb: () => void) => cb())
 
     const IndexPage = loadIndexPage()
-    render(<IndexPage />)
+    await act(async () => { render(<IndexPage />) })
 
     // Should NOT show loading or call bulk API
     expect(screen.queryByText('正在搜索全网最新最火品类')).not.toBeInTheDocument()
@@ -431,7 +430,8 @@ describe('Index page – bulk category fetch', () => {
     mockUseLoad.mockImplementationOnce((cb: () => void) => cb())
 
     const IndexPage = loadIndexPage()
-    expect(() => render(<IndexPage />)).not.toThrow()
+    await act(async () => { render(<IndexPage />) })
+    expect(screen.getByLabelText('为我定夺')).toBeEnabled()
 
     await waitFor(() => {
       expect(screen.queryByText('正在搜索全网最新最火品类')).not.toBeInTheDocument()
@@ -449,7 +449,7 @@ describe('Index page – bulk category fetch', () => {
     mockUseLoad.mockImplementationOnce((cb: () => void) => cb())
 
     const IndexPage = loadIndexPage()
-    render(<IndexPage />)
+    await act(async () => { render(<IndexPage />) })
 
     await waitFor(() => {
       expect(mockSetStorageSync).toHaveBeenCalledWith(

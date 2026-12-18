@@ -5,9 +5,9 @@
   width: 100%;
   min-height: 88rpx;
   box-sizing: border-box;
-  align-items: flex-start;
-  margin: 0 0 40rpx;
-  padding: 22rpx 26rpx;
+  align-items: center;
+  margin: 0 0 12rpx;
+  padding: 14rpx 16rpx;
   border: 0;
   border-left: 6rpx solid theme.$gold;
   border-radius: 0;
@@ -28,9 +28,9 @@
 
 .digest-title {
   flex: 0 0 auto;
-  color: theme.$gold-dim;
+  color: theme.$ochre;
   font-family: theme.$serif-stack;
-  font-size: 22rpx;
+  font-size: 24rpx;
   font-weight: 600;
 }
 
@@ -38,8 +38,8 @@
   display: -webkit-box;
   overflow: hidden;
   margin-left: 12rpx;
-  color: theme.$ink-quote;
-  font-size: 22rpx;
+  color: theme.$ink-sub;
+  font-size: 24rpx;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 

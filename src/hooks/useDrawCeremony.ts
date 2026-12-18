@@ -15,7 +15,7 @@ export interface DrawCeremonyReturn {
   phase: DrawPhase
   mainResult: string
   results: string[]
-  startDraw: () => void
+  startDraw: (previous?: string[]) => void
   skip: () => void
   refreshItem: (index: number) => string | null
   reset: () => void
@@ -24,13 +24,18 @@ export interface DrawCeremonyReturn {
 const SHAKE_MS = 2000
 const RISE_MS = 500
 
-function pickUnique(pool: string[], count: number): string[] {
+function pickUnique(pool: string[], count: number, previous: string[]): string[] {
   const shuffled = [...pool]
   for (let i = shuffled.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1))
     ;[shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]]
   }
-  return shuffled.slice(0, Math.min(count, shuffled.length))
+  // Prefer new dishes on redraw. A small menu should still fill every slot.
+  const used = new Set(previous)
+  return [
+    ...shuffled.filter(food => !used.has(food)),
+    ...shuffled.filter(food => used.has(food)),
+  ].slice(0, count)
 }
 
 export default function useDrawCeremony({
@@ -83,7 +88,7 @@ export default function useDrawCeremony({
     onDone(drawn)
   }, [clearTimers, commitPhase, commitResults, onDone])
 
-  const startDraw = useCallback(() => {
+  const startDraw = useCallback((previous: string[] = []) => {
     if (isBlocked || phaseRef.current !== 'idle') return
     if (!Number.isInteger(count) || count <= 0) return
 
@@ -95,7 +100,7 @@ export default function useDrawCeremony({
     }
 
     poolRef.current = uniquePool
-    pendingRef.current = pickUnique(uniquePool, count)
+    pendingRef.current = pickUnique(uniquePool, count, previous)
     commitResults([])
     commitPhase('shaking')
 
@@ -132,7 +137,7 @@ export default function useDrawCeremony({
 
   return {
     phase,
-    mainResult: results[0] ?? '',
+    mainResult: phase === 'rising' ? pendingRef.current[0] : results[0] ?? '',
     results,
     startDraw,
     skip,

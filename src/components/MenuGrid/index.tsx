@@ -1,4 +1,4 @@
-import { Button, ScrollView, Text, View } from '@tarojs/components'
+import { Button, Text, View } from '@tarojs/components'
 import { useMemo, useState } from 'react'
 import { MENU_PRIMARY, getCategoryDisplay } from '../../data/categoryMeta'
 import './index.scss'
@@ -24,15 +24,16 @@ export default function MenuGrid({
   const available = useMemo(() => new Set(categories), [categories])
   const primary = MENU_PRIMARY.filter(category => available.has(category))
   const remaining = categories.filter(category => !MENU_PRIMARY.includes(category))
-  const visible = expanded ? [...primary, ...remaining] : primary
+  const collapsed = remaining.includes(active) ? [...primary.slice(0, -1), active] : primary
+  const visible = expanded ? [...primary, ...remaining] : collapsed
 
   return (
     <View className='menu-grid-section'>
       <View className='menu-grid-header'>
         <View className='menu-grid-heading'>
-          <Text className='menu-grid-title'>菜单 · 择一挂</Text>
-          <Text className='menu-grid-english'>MENU</Text>
+          <Text className='menu-grid-title'>挑个口味</Text>
         </View>
+        <Button className='menu-feedback' openType='feedback'>反馈</Button>
         <Button
           className='menu-customize'
           aria-label='自定义菜单'
@@ -41,11 +42,7 @@ export default function MenuGrid({
           ＋ 自定义
         </Button>
       </View>
-      <ScrollView
-        scrollY={expanded}
-        className={`menu-grid-scroll ${expanded ? 'menu-grid-scroll--expanded' : ''}`}
-      >
-      <View className='menu-grid'>
+      <View className={`menu-grid ${expanded ? 'menu-grid--expanded' : ''}`}>
         {visible.map(category => {
           const display = getCategoryDisplay(category, notes)
           const isLoading = loadingCategory === category
@@ -77,12 +74,11 @@ export default function MenuGrid({
             aria-expanded={expanded}
             onClick={() => setExpanded(value => !value)}
           >
-            <Text className='menu-cell__name'>更多</Text>
+            <Text className='menu-cell__name'>{expanded ? '收起' : '更多'}</Text>
             <Text className='menu-cell__note menu-more__arrow'>⌄</Text>
           </Button>
         )}
       </View>
-      </ScrollView>
     </View>
   )
 }

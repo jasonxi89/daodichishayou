@@ -1,19 +1,20 @@
 # 到底吃啥哟
 
-一款帮助用户决定“今天吃什么”的微信小程序，使用 Taro 4.1.11、React 18、TypeScript 和 Sass。
+帮人选一餐的微信小程序。用 Taro 4.1.11、React 18、TypeScript 和 Sass 开发。
 
-## 当前功能
+## 怎么用
 
-- **抽啥吃啥**：分类菜单、1–10 份不重复推荐、签筒抽取仪式、结果页与单项换菜。
-- **有啥做啥**：按已有食材和口味偏好推荐菜品，先看菜名，再按需加载流式做法；支持额外食材、加载更多与本地降级。
-- 菜谱详情、微信分享、自定义菜单与御厨纸感主题。
-- 后端真实热榜及每日快报；无有效热榜时不以 AI 生成结果充当热门数据，热榜和快报在过期及恢复前台时重新校验，过期内容自动隐藏。
+- **抽啥吃啥**。直接点「为我定夺」，也可以挑分类、改份数或点候选菜单划掉这次不想吃的菜。默认「随便」随本地饭点变化。一次抽 1 到 10 道，最多抽到当前候选总数。
+- **定下这顿**。可以跳过摇签，单独换菜或撤销上次换菜。「就它了！」把确认时的菜单记到本机。点左上角「最近吃过」查菜谱或删除记录。「避开近 3 餐」默认关闭，打开后按菜名过滤。
+- **分享菜单**。分享和确认分开。朋友可看这份菜单，点菜名旁的「菜谱」查做法，或自己抽签。链接太长时改为复制完整菜单。
+- **有啥做啥**。可点选、批量输入或沿用上次的食材。先看菜名，再加载做法。网络不可用或线上没有匹配时，按主料查本地菜谱，允许额外买菜时最多补两种主料。
+- **去买菜、回家做**。从菜谱加食材，或从推荐详情把缺的加入买菜清单。按菜保留原用量，勾掉已有食材后可以复制待买项。做完一步，点一下打勾。
 
-## 版本
+自定义菜单、最近 30 餐、避开开关、上次食材和买菜清单都保存在本机。清除小程序数据或换机后无法从云端恢复。做菜进度只在当前页面保留。在线推荐会按原有机制将选中的食材和偏好发给配套服务。
 
-本地候选 **v1.11.1**，配套后端候选 **v1.15.4**。本次候选尚未上传或部署。
+## 当前版本
 
-最近有记录的微信送审版本为后台 **1.9.3**，对应源码 **v1.11.0 / e6c5b8a**。当前线上版本与发布日期待核验，详见 [发布记录](docs/RELEASE_STATUS.md)。
+本地候选 **v1.12.0**，未上传。最近有记录的微信送审版本为后台 **1.9.3**，对应源码 **v1.11.0 / e6c5b8a**。详见[发布记录](docs/RELEASE_STATUS.md)和[同类评价与本次取舍](docs/2026-12-17-product-review.md)。
 
 ## 开发与验证
 
@@ -24,17 +25,16 @@ npm test -- --runInBand
 npm run dev:weapp
 ```
 
-生产构建：`npm run build:weapp`，在微信开发者工具中导入仓库根目录，加载 dist。Jest 的 globalSetup 会先构建小程序，测试无需另跑一次构建。
+仅支持微信小程序。生产构建使用 `npm run build:weapp`。微信开发者工具导入仓库根目录，编译后加载 `dist`。Jest 的 globalSetup 会先用生产配置构建小程序。
 
-仅支持微信小程序。API 地址由 config/dev.ts 与 config/prod.ts 注入；生产地址为 https://food.zuitian.ai。
+开发和生产地址分别由 `config/dev.ts`、`config/prod.ts` 注入。生产地址为 [food.zuitian.ai](https://food.zuitian.ai)。热榜只取近 48 小时有效观测，快报需有有效期。前台恢复和到期时重新校验。没有可用的快报时，首页展示当前候选菜。
 
-## 结构
+## 主要代码
 
-- src/pages/index、result：抽签与结果。
-- src/pages/ingredient、recipe：食材推荐与菜谱。
-- src/components：菜单、签筒、份数、快报与自定义菜单。
-- src/services/api.ts：后端接口与流式解析。
-- src/__tests__：页面、交互、数据与接口回归测试。
-- HANDOFF.md：历史决策、开发约定与待办。
+- `src/pages/index` 和 `src/pages/result` 负责抽签与确认。`src/utils/mealHistory.ts` 管理最近菜单，`src/utils/menu.ts` 处理换菜和分享。
+- `src/pages/ingredient` 负责食材输入、推荐和做法。`src/pages/recipe` 展示单菜详情。两处共用 `ShoppingList` 和 `CookingSteps`。
+- `src/services/api.ts` 封装接口与流式解析。`src/data/recipes.ts` 收录本地菜谱和主料匹配规则。
+- `src/__tests__` 收录页面、交互、数据和接口测试。`HANDOFF.md` 记录开发约定与历史决策。
+- `tools/artwork` 保留插画矢量原稿。小程序实际打包 `src/assets` 下同名 PNG。字体用 `npm run subset-fonts` 从本机源文件生成。
 
-后端独立仓库：[daodichishayou-backend](https://github.com/jasonxi89/daodichishayou-backend)。
+[配套后端仓库](https://github.com/jasonxi89/daodichishayou-backend)

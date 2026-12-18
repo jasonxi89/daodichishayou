@@ -1,29 +1,41 @@
 import { View, Text, Button } from '@tarojs/components'
-import { useRouter, useShareAppMessage } from '@tarojs/taro'
+import Taro, { useRouter, useShareAppMessage } from '@tarojs/taro'
 import { useState, useEffect } from 'react'
 import { getLocalRecipe, fetchRecipeFromAPI, type Recipe } from '../../data/recipes'
+import CookingSteps from '../../components/CookingSteps'
+import ShoppingList, { ShoppingButton, useShoppingList } from '../../components/ShoppingList'
 import './recipe.scss'
+
+function decodeParam(value = '') {
+  try { return decodeURIComponent(value) } catch { return value }
+}
 
 export default function RecipePage() {
   const router = useRouter()
-  const name = decodeURIComponent(router.params.name || '')
-  const difficulty = decodeURIComponent(router.params.difficulty || '')
-  const cookTime = decodeURIComponent(router.params.cook_time || '')
+  const list = useShoppingList()
+  const [attempt, setAttempt] = useState(0)
+  const name = decodeParam(router.params.name || '')
+  const difficulty = decodeParam(router.params.difficulty || '')
+  const cookTime = decodeParam(router.params.cook_time || '')
   const [recipe, setRecipe] = useState<Recipe | null>(null)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
+    let active = true
     async function load() {
+      setLoading(true)
       let r = getLocalRecipe(name)
       if (!r) {
         r = await fetchRecipeFromAPI(name)
       }
+      if (!active) return
       setRecipe(r)
       setLoading(false)
     }
     if (name) load()
     else setLoading(false)
-  }, [name])
+    return () => { active = false }
+  }, [name, attempt])
 
   useShareAppMessage(() => ({
     title: recipe ? `跟我一起做${recipe.name}` : '到底吃啥哟 - 美食菜谱',
@@ -48,6 +60,10 @@ export default function RecipePage() {
         <View className='recipe-header'>
           <Text className='recipe-title'>暂无菜谱</Text>
           <Text className='recipe-summary'>「{name}」的菜谱暂未收录</Text>
+        </View>
+        <View className='recipe-tools'>
+          <Button className='shopping-add' onClick={() => setAttempt(value => value + 1)}>再试一次</Button>
+          <Button className='shopping-button' onClick={() => Taro.switchTab({ url: '/pages/ingredient/ingredient' })}>按食材找菜</Button>
         </View>
       </View>
     )
@@ -75,30 +91,24 @@ export default function RecipePage() {
             <Text key={i} className='ingredient-tag'>{item}</Text>
           ))}
         </View>
+        <View className='recipe-tools'>
+          {recipe.ingredients.length > 0 && recipe.ingredients[0] !== '暂无食材信息' && (
+            <Button className='shopping-add' onClick={() => list.add(recipe.name, recipe.ingredients)}>加入买菜清单</Button>
+          )}
+          <ShoppingButton list={list} />
+        </View>
       </View>
 
+      <ShoppingList list={list} />
       <View className='recipe-section'>
         <Text className='section-title'>做法步骤</Text>
-        <View className='step-list'>
-          {recipe.steps.map((step, i) => (
-            <View key={i} className='step-card'>
-              <View className='step-card-accent' />
-              <View className='step-card-body'>
-                <View className='step-number'>
-                  <Text>{i + 1}</Text>
-                </View>
-                <Text className='step-text'>{step}</Text>
-              </View>
-            </View>
-          ))}
-        </View>
+        <CookingSteps steps={recipe.steps} />
       </View>
 
       <View className='recipe-footer'>
         <Button className='share-recipe-btn' openType='share'>
           <Text className='share-recipe-btn-text'>分享菜谱给朋友</Text>
         </Button>
-        <Text className='footer-text'>开始动手吧，你一定能做好!</Text>
       </View>
     </View>
   )

@@ -2,11 +2,13 @@ import { getDateLine, getDateShort, getMealPeriod } from '../../utils/dateLabel'
 
 describe('dateLabel', () => {
   it.each([
-    [10, '点心时分'],
+    [1, '夜宵时分'],
+    [10, '早膳时分'],
     [11, '午膳时分'],
     [14, '午膳时分'],
     [15, '点心时分'],
     [17, '晚膳时分'],
+    [22, '夜宵时分'],
   ])('maps hour %i to %s', (hour, expected) => {
     expect(getMealPeriod(hour)).toBe(expected)
   })

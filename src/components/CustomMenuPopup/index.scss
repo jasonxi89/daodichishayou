@@ -7,7 +7,7 @@
 
 .custom-menu-popup {
   @include popup.sheet;
-  padding: 40rpx;
+  padding: 20rpx 32rpx;
   background-image: linear-gradient(90deg, theme.$gold, #e3c88e, theme.$gold);
   background-repeat: no-repeat;
   background-size: 100% 6rpx;
@@ -19,7 +19,7 @@
   min-height: 88rpx;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 32rpx;
+  margin-bottom: 16rpx;
   padding-bottom: 12rpx;
   border-bottom: 4rpx solid theme.$ink;
 }
@@ -40,8 +40,12 @@
   min-height: 88rpx;
   align-items: center;
   justify-content: center;
+  margin: 0;
+  padding: 0;
   border-radius: 44rpx;
   background: transparent;
+
+  &::after { border: 0; }
   transition: transform .15s ease, opacity .15s ease;
 
   &:active {
@@ -51,7 +55,7 @@
 }
 
 .custom-menu-close-text {
-  color: theme.$weak;
+  color: theme.$ink-sub;
   font-size: 28rpx;
 }
 
@@ -65,7 +69,7 @@
 }
 
 .custom-menu-empty-text {
-  color: theme.$weak;
+  color: theme.$ink-sub;
   font-family: theme.$serif-stack;
   font-size: 28rpx;
 }
@@ -89,12 +93,16 @@
 
 .custom-cat-info {
   display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  min-width: 0;
   min-width: 0;
   align-items: baseline;
   gap: 12rpx;
 }
 
 .custom-cat-name {
+  overflow-wrap: anywhere;
   color: theme.$ink;
   font-family: theme.$serif-stack;
   font-size: 30rpx;
@@ -103,8 +111,21 @@
 }
 
 .custom-cat-count {
-  color: theme.$weaker;
+  color: theme.$ink-sub;
   font-size: 22rpx;
+}
+
+.custom-cat-use {
+  @include popup.chef-capsule;
+  min-width: 104rpx;
+  margin: 0 12rpx 0 0;
+  padding: 0 16rpx;
+  background: theme.$ink;
+  color: theme.$gold-text;
+  font-size: 24rpx;
+  line-height: 1.4;
+
+  &::after { border: 0; }
 }
 
 .custom-cat-delete {
@@ -133,6 +154,7 @@
 }
 
 .custom-food-tag {
+  max-width: 100%;
   display: flex;
   min-height: 88rpx;
   box-sizing: border-box;
@@ -144,6 +166,7 @@
 }
 
 .custom-food-tag-text {
+  overflow-wrap: anywhere;
   color: theme.$ink-body;
   font-size: 24rpx;
 }
@@ -154,7 +177,7 @@
   min-height: 88rpx;
   align-items: center;
   justify-content: center;
-  color: theme.$weak;
+  color: theme.$ink-sub;
   font-size: 20rpx;
 }
 

@@ -1,0 +1,57 @@
+@use '../../styles/theme' as theme;
+
+.meals-hint {
+  display: block;
+  padding: 32rpx 0 16rpx;
+  color: theme.$ink-sub;
+  font-size: 25rpx;
+  line-height: 1.6;
+}
+
+.meal {
+  padding-bottom: 24rpx;
+  border-bottom: 2rpx dashed theme.$border;
+}
+
+.meal__heading,
+.meal__foods {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+
+.meal__heading { justify-content: space-between; }
+.meal__foods { flex-wrap: wrap; }
+
+.meal__date {
+  font: 900 28rpx/1.4 theme.$serif-stack;
+  color: theme.$ink;
+}
+
+.meal__remove,
+.meal__food {
+  display: flex;
+  min-width: 88rpx;
+  min-height: 88rpx;
+  max-width: 100%;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 12rpx;
+  background: transparent;
+  color: theme.$ink-sub;
+  font-size: 24rpx;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+
+  &::after { border: 0; }
+}
+
+.meal__food {
+  padding: 12rpx 24rpx;
+  border: 2rpx solid theme.$border;
+  border-radius: 12rpx;
+  background: theme.$paper;
+  color: theme.$ink;
+  font-size: 27rpx;
+}

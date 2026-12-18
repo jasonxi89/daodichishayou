@@ -1,0 +1,116 @@
+@use '../../styles/theme' as theme;
+@use '../../styles/popup-base' as popup;
+
+.shopping-button,
+.shopping-add,
+.shopping-copy {
+  @include popup.chef-capsule;
+  gap: 10rpx;
+  margin: 0;
+  padding: 12rpx 24rpx;
+  color: theme.$ochre;
+  font-size: 26rpx;
+  line-height: 1.45;
+
+  &::after { border: 0; }
+}
+
+.shopping-button__count {
+  min-width: 36rpx;
+  padding: 2rpx 6rpx;
+  border-radius: 30rpx;
+  background: theme.$vermilion;
+  color: theme.$card;
+  font: 600 22rpx/1.5 theme.$body-stack;
+}
+
+.shopping-add {
+  background: theme.$ink;
+  color: theme.$gold-text;
+  border: none;
+}
+
+.shopping-copy {
+  flex: none;
+  margin-top: 20rpx;
+  border: none;
+  background: theme.$ink;
+  color: theme.$gold-text;
+}
+
+.shopping-hint {
+  display: block;
+  padding: 24rpx 0 12rpx;
+  color: theme.$ink-sub;
+  font-size: 24rpx;
+  line-height: 1.6;
+}
+
+.shopping-group {
+  padding-bottom: 16rpx;
+  border-bottom: 2rpx dashed theme.$border-2;
+}
+
+.shopping-group__title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.shopping-group__name {
+  font: 900 30rpx/1.5 theme.$serif-stack;
+  overflow-wrap: anywhere;
+}
+
+.shopping-remove,
+.shopping-item {
+  display: flex;
+  min-height: 88rpx;
+  align-items: center;
+  gap: 20rpx;
+  margin: 0;
+  padding: 12rpx 4rpx;
+  background: transparent;
+  color: theme.$ink-sub;
+  font-size: 27rpx;
+  font-weight: 400;
+  line-height: 1.45;
+  text-align: left;
+
+  &::after { border: 0; }
+}
+
+.shopping-remove {
+  min-width: 88rpx;
+  flex: none;
+  justify-content: center;
+  color: theme.$vermilion;
+  font-size: 24rpx;
+}
+
+.shopping-item { width: 100%; }
+
+.shopping-item__check {
+  width: 34rpx;
+  height: 34rpx;
+  flex: none;
+  border: 2rpx solid theme.$gold;
+  border-radius: 10rpx;
+  line-height: 34rpx;
+  text-align: center;
+
+  .is-checked & {
+    border-color: theme.$ink;
+    background: theme.$ink;
+    color: theme.$gold-text;
+  }
+}
+
+.shopping-item__text {
+  overflow-wrap: anywhere;
+
+  .is-checked & {
+    color: theme.$ink-quote;
+    text-decoration: line-through;
+  }
+}

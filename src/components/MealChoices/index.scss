@@ -1,0 +1,64 @@
+@use '../../styles/theme' as theme;
+@use '../../styles/popup-base' as popup;
+
+.choices-instruction {
+  display: block;
+  margin: 24rpx 0;
+  font-size: 24rpx;
+  line-height: 1.55;
+  color: theme.$ink-sub;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx;
+  padding-bottom: 8rpx;
+}
+
+.choice,
+.choices-reset,
+.choices-done {
+  @include popup.chef-capsule;
+  gap: 12rpx;
+  max-width: 100%;
+  margin: 0;
+  padding: 12rpx 22rpx;
+  color: theme.$ink;
+  font: 26rpx/1.45 theme.$body-stack;
+  overflow-wrap: anywhere;
+
+  &::after { border: 0; }
+}
+
+.choice {
+  border-radius: 12rpx;
+  background: theme.$paper;
+
+  &[disabled] {
+    background: theme.$paper;
+    color: theme.$ink;
+  }
+}
+
+.choice__status { color: theme.$ochre; }
+.choice--skipped {
+  border-style: dashed;
+  background: theme.$card;
+  color: theme.$ink-sub;
+  .choice__text { text-decoration: line-through; }
+}
+
+.choices-actions {
+  display: flex;
+  flex: none;
+  gap: 20rpx;
+  margin-top: 24rpx;
+}
+
+.choices-done {
+  flex: 1;
+  background: theme.$ink;
+  color: theme.$gold-text;
+  font-weight: 600;
+}

@@ -12,11 +12,7 @@
   border-bottom: 4rpx solid theme.$ink;
 }
 
-.menu-grid-heading {
-  display: flex;
-  align-items: baseline;
-  gap: 20rpx;
-}
+.menu-grid-heading { flex: 1; }
 
 .menu-grid-title {
   color: theme.$ink;
@@ -26,51 +22,46 @@
   letter-spacing: 4rpx;
 }
 
-.menu-grid-english {
-  color: theme.$weaker;
-  font-size: 20rpx;
-  letter-spacing: 4rpx;
+.menu-feedback,
+.menu-customize {
+  min-width: 88rpx;
+  min-height: 88rpx;
+  margin: 0;
+  padding: 0 14rpx;
+  border: 0;
+  background: transparent;
+  color: theme.$ink-sub;
+  font-size: 25rpx;
+  line-height: 88rpx;
+
+  &::after { border: 0; }
 }
 
 .menu-customize {
-  min-width: 176rpx;
-  min-height: 88rpx;
-  margin: 0;
-  padding: 0 12rpx;
-  border: 0;
-  background: transparent;
-  color: theme.$gold-dim;
-  font-size: 22rpx;
-  line-height: 88rpx;
-
-  &::after {
-    border: 0;
-  }
-
-  &:focus-visible {
-    outline: 4rpx solid theme.$gold;
-    outline-offset: -4rpx;
-  }
+  margin-left: 10rpx;
+  padding-right: 0;
+  color: theme.$ochre;
+  font-weight: 600;
 }
 
 .menu-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 18rpx;
+  gap: 14rpx;
   padding-top: 20rpx;
 }
 
 .menu-cell {
   display: flex;
   min-width: 0;
-  min-height: 104rpx;
+  min-height: 110rpx;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   margin: 0;
   padding: 8rpx;
   border: 2rpx solid theme.$border;
-  border-radius: 0;
+  border-radius: 10rpx;
   background: theme.$card;
   line-height: 1.2;
   transition: transform .15s ease, background-color .15s ease, border-color .15s ease;
@@ -102,7 +93,7 @@
     }
 
     .menu-cell__note {
-      color: theme.$gold;
+      color: theme.$gold-text;
     }
   }
 
@@ -116,7 +107,7 @@
     }
 
     .menu-cell__note {
-      color: theme.$seal-red;
+      color: theme.$vermilion;
     }
   }
 
@@ -125,9 +116,9 @@
     max-width: 100%;
     color: theme.$ink;
     font-family: theme.$serif-stack;
-    font-size: 28rpx;
+    font-size: 30rpx;
     font-weight: 900;
-    letter-spacing: 6rpx;
+    letter-spacing: 3rpx;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
@@ -136,9 +127,9 @@
     overflow: hidden;
     max-width: 100%;
     margin-top: 6rpx;
-    color: theme.$weak;
-    font-size: 19rpx;
-    letter-spacing: 4rpx;
+    color: theme.$ink-sub;
+    font-size: 22rpx;
+    letter-spacing: 1rpx;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
@@ -166,10 +157,7 @@
   to { opacity: 1; }
 }
 
-.menu-grid-scroll {
-  width: 100%;
-}
-
-.menu-grid-scroll--expanded {
-  max-height: 420rpx; // 3 行整 + 半行露出提示可滚，分类再多也不把底部操作行顶出屏幕
+@media (max-height: 680px) {
+  .menu-cell { min-height: 98rpx; }
+  .menu-grid { gap: 12rpx; padding-top: 14rpx; }
 }

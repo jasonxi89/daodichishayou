@@ -7,6 +7,7 @@ const showModal = jest.fn().mockImplementation(({ success }: { success?: (res: {
 })
 const getStorageSync = jest.fn().mockReturnValue({})
 const setStorageSync = jest.fn()
+const setClipboardData = jest.fn()
 const navigateTo = jest.fn()
 const navigateBack = jest.fn()
 const reLaunch = jest.fn()
@@ -59,6 +60,7 @@ const taroMock = {
   showModal,
   getStorageSync,
   setStorageSync,
+  setClipboardData,
   navigateTo,
   navigateBack,
   reLaunch,
@@ -88,6 +90,7 @@ export {
   showModal,
   getStorageSync,
   setStorageSync,
+  setClipboardData,
   navigateTo,
   navigateBack,
   reLaunch,
