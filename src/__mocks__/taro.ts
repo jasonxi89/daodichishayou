@@ -55,6 +55,7 @@ const eventCenter = {
 }
 
 const taroMock = {
+  onAppHide: jest.fn(), offAppHide: jest.fn(),
   chooseLocation: jest.fn(),
   getLocation: jest.fn(),
   openLocation: jest.fn(),

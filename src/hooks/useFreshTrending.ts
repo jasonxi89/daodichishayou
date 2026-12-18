@@ -12,7 +12,7 @@ function freshRows(rows: FoodTrendItem[], now: number): FoodTrendItem[] {
     if (!row || row.source === 'manual' || typeof row.food_name !== 'string' || !row.food_name.trim()
       || typeof row.updated_at !== 'string') return false
     const observed = utcTimestamp(row.updated_at)
-    return Number.isFinite(observed) && observed <= now && observed > now - MAX_AGE
+    return Number.isFinite(observed) && observed <= now + 5 * 60 * 1000 && observed > now - MAX_AGE
   })
 }
 

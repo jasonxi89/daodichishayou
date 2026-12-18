@@ -35,10 +35,12 @@ describe('Ingredient share-card Canvas pipeline', () => {
 
     expect(appShare()).toEqual({
       title: '冰箱里有啥？一起看看能做什么',
+      imageUrl: expect.any(String),
       path: '/pages/ingredient/ingredient',
     })
     expect(timelineShare()).toEqual({
       title: '冰箱里有啥？一起看看能做什么',
+      imageUrl: expect.any(String),
     })
   })
 

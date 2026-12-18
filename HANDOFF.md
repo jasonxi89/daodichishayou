@@ -14,6 +14,12 @@
 - 新后端 v1.17.0 提供展示目录、审核别名、反馈、临时邀请、可选识图及生成。v1.16.0 缺这些接口，同屏、记店和内置配菜仍可使用。
 - 校验命令、实测范围、上线顺序和版本映射见[版本与发布状态](docs/RELEASE_STATUS.md)。
 
+### PR #9 审阅修订
+
+- 选起点时只调用 `chooseLocation`，不依赖 `getLocation`。相册图片先在画布上转码，用户确认后才上传。邀请和菜单分享使用 `src/assets/meal-cover.png`。字体保留在原生主包的 `fonts.js` 文件。
+- `src/utils/invitations.ts` 按邀请码管理凭证。首次提交可用服务端下发的 `order_token` 重试，确认时附带选菜时看见的 `revision`。`src/__tests__/pages/review-regressions.test.tsx` 覆盖采购、隐私、同屏点单及弱网等情况。
+- 原 PR 上继续更新 v1.13.0 候选，43 组 487 项 Jest 测试通过，另有 10 条跨端流程通过本地验证。联调须使用包含本轮修复的后端。
+
 ## v1.12.0 记录
 
 **2026-12-17 · 前端 v1.12.0 本地候选，未上传**。基于本机 cbab597，保留 v1.11.1 的热榜时效和失败处理。没有修改后端。查阅[同类作品评价与设计取舍](docs/2026-12-17-product-review.md)及[接口实测和发版检查](docs/RELEASE_STATUS.md)。

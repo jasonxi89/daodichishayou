@@ -93,9 +93,9 @@ test('published edits replace the shopping plan, never duplicate an alias or rev
   expect(matched[0].minutes).toBe(22 + recipes.拍黄瓜.minutes!)
   expect(shoppingIngredients([getLocalRecipe('番茄炒蛋')!], 2)).toEqual(['番茄 2个', '鸡蛋 4个'])
   await apply({ ...empty, items: [{ ...item, card: { ...card, tier: 'temporary' } }] })
-  expect(getLocalRecipe('番茄炒蛋')).toBeNull()
+  expect(getLocalRecipe('番茄炒蛋')).toMatchObject({source:'builtin'})
   await apply({ items: [], muted: 123 })
-  expect(getLocalRecipe('番茄炒蛋')).toBeNull()
+  expect(getLocalRecipe('番茄炒蛋')).toMatchObject({source:'builtin'})
 })
 
 test('respect today, long-term avoid and weight changes, reset only transient choices tomorrow', () => {

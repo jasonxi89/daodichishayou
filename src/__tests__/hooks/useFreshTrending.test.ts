@@ -41,7 +41,7 @@ afterEach(() => {
 it('filters invalid observations and expires both food names and category groups at the exact boundary', async () => {
   const fresh = row('新鲜', NOW - MAX_AGE + 1000)
   fresh.updated_at = fresh.updated_at.slice(0, -1) // SQLite UTC without Z
-  mockFetch.mockResolvedValueOnce(response(fresh, row('旧记录', NOW - MAX_AGE), row('未来', NOW + 1),
+  mockFetch.mockResolvedValueOnce(response(fresh, row('旧记录', NOW - MAX_AGE), row('未来', NOW + 5 * 60 * 1000 + 1),
     { ...row('坏时间'), updated_at: 'invalid' }, { ...row('种子'), source: 'manual' }))
   mockFetch.mockRejectedValueOnce(new Error('offline'))
   const { result } = renderHook(() => useFreshTrending())

@@ -22,13 +22,15 @@ export function readShoppingList(): ShoppingGroup[] {
 }
 
 // Preserve recipe amounts. "半碗" and "200 克" cannot safely be summed.
-export function addShoppingGroup(groups: ShoppingGroup[], name: string, ingredients: string[]): ShoppingGroup[] {
+export function addShoppingGroup(groups: ShoppingGroup[], name: string, ingredients: string[], replace = false): ShoppingGroup[] {
   const previous = groups.find(group => group.name === name)
-  const items = previous?.items ?? []
-  const additions = uniqueNames(ingredients)
-    .filter(text => text !== '暂无食材信息' && !items.some(item => item.text === text))
+  const input = uniqueNames(ingredients).filter(text => text !== '暂无食材信息')
+  if (!input.length) return groups
+  const items = (replace ? [] : previous?.items ?? []).map(item =>
+    item.checked && input.includes(item.text) ? { ...item, checked: false } : item)
+  const additions = input.filter(text => !items.some(item => item.text === text))
     .map(text => ({ text, checked: false }))
-  if (!additions.length) return groups
+  if (!additions.length && items.every((v,i)=>previous?.items[i]===v)) return groups
   return [{ name, items: [...items, ...additions] }, ...groups.filter(group => group !== previous)]
 }
 

@@ -5,6 +5,7 @@ import {
   places,
   savePlaces,
   inRange,
+  pickPoint,
   distance,
   type Place,
   LAST_PLACE,
@@ -57,7 +58,7 @@ export default function Places() {
     try {
       return decodeURIComponent(query || '')
     } catch {
-      return ''
+      return query || ''
     }
   })
   const [items, update] = useState(places)
@@ -83,7 +84,7 @@ export default function Places() {
     }
     if (
       !next.name ||
-      [draft.price, draft.walk].some((n) => n && !/^\d+(?:\.\d{1,2})?$/.test(n)) ||
+      [draft.price.trim(), draft.walk.trim()].some((n) => n && !/^\d+(?:\.\d{1,2})?$/.test(n)) ||
       [next.price, next.walk].some((n) => n !== null && (!Number.isFinite(n) || n < 0))
     ) {
       Taro.showToast({ title: next.name ? '请检查价格和步行时间' : '请先填写店名', icon: 'none' })
@@ -126,7 +127,11 @@ export default function Places() {
       ? '已避开'
       : inRange(p, budget, walk) ||
         (avoid && p.name === previous?.name ? '上次吃过' : skipped.includes(p.name) ? '这次跳过' : '')
-  const all = [...items].sort((a, b) => (gap(a) ?? Infinity) - (gap(b) ?? Infinity))
+  const all = [...items].sort((a, b) => {
+    const left = gap(a),
+      right = gap(b)
+    return left === right ? 0 : left == null ? 1 : right == null ? -1 : left - right
+  })
   const available = all.filter((p) => !reason(p))
   const draw = () => {
     const name = ordered(
@@ -184,17 +189,15 @@ export default function Places() {
         <Button
           className='club-text'
           onClick={() =>
-            Taro.chooseLocation({
-              success: (p) =>
-                edit({
-                  ...editing,
-                  name: editing.name || p.name?.slice(0, 40) || '',
-                  address: p.address,
-                  lat: p.latitude,
-                  lng: p.longitude,
-                }),
-              fail: () => Taro.showToast({ title: '可直接填写店名', icon: 'none' }),
-            })
+            pickPoint((p) =>
+              edit({
+                ...editing,
+                name: editing.name || p.name?.slice(0, 40) || '',
+                address: p.address,
+                lat: p.latitude,
+                lng: p.longitude,
+              })
+            )
           }
         >
           {editing.address || '＋ 从微信地图标记位置（可选）'}
@@ -265,7 +268,8 @@ export default function Places() {
                     address: chosen.address,
                     latitude: chosen.lat!,
                     longitude: chosen.lng!,
-                  })
+                    fail: () => Taro.showToast({ title: '打开地图失败', icon: 'none' }),
+                  })?.catch(() => undefined)
                 }
               >
                 打开地图
@@ -324,18 +328,16 @@ export default function Places() {
             onClick={() =>
               origin
                 ? setOrigin(null)
-                : Taro.getLocation({
-                    type: 'gcj02',
-                    success: (loc) => setOrigin(loc),
-                    fail: () => Taro.showToast({ title: '定位不可用，可按步行时间选', icon: 'none' }),
-                  })
+                : pickPoint(({ latitude, longitude }) => setOrigin({ latitude, longitude }))
             }
           >
-            {origin ? '取消距离排序' : '按距离排序'}
+            {origin ? '取消距离排序' : '选起点看距离'}
           </Button>
         )}
       </View>
-      <Text className='club-caption'>只显示你记下的店。步行时间由你填写，地图上显示的是直线距离。</Text>
+      <Text className='club-caption'>
+        只显示你记下的店。步行时间由你填写。选起点后按直线距离排序，起点不保存。
+      </Text>
       <View className='club-line'>
         <Text className='club-heading'>常吃清单 · {available.length} 个可选</Text>
         <Button

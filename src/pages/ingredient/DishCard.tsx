@@ -57,7 +57,7 @@ export default function DishCard({ dish, expanded, onToggle, onRetry, onAdd }: D
       </Button>
       {/* Keep the step checkmarks when comparing two recipes. */}
       {(expanded || ready) && (
-        <View className='dish-detail' hidden={!expanded}>
+        <View className='dish-detail' style={{display:expanded?'block':'none'}}>
           {dish.detailStatus === 'error' && (
             <Button className='load-more-btn' onClick={onRetry}>做法没加载好，点此重试</Button>
           )}
@@ -89,7 +89,7 @@ export default function DishCard({ dish, expanded, onToggle, onRetry, onAdd }: D
             </View>
           )}
           {ready && <Text className='club-caption'>{dish.source ? credit(dish) : '智能推荐 · 可能由 AI 生成，请核对食材与熟度'}</Text>}
-          {ready && expanded && <RecipeFeedback name={dish.name} id={dish.id} />}
+          {ready && <RecipeFeedback name={dish.name} id={dish.recipe_id ?? dish.id} revision={dish.revision} />}
           {dish.detailStatus === 'streaming' && <Text className='dish-summary'>做法加载中...</Text>}
         </View>
       )}

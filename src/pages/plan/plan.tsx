@@ -138,11 +138,10 @@ export default function Plan() {
   }
   const adjust = (n: number) => {
     setPeople(n)
-    mark(false)
   }
-  const shopping = (name: string, names: string[]) => {
+  const shopping = (name: string, names: string[], servings: number) => {
     const rows = names.map(getLocalRecipe).filter((v): v is LocalRecipe => !!v?.servings)
-    if (rows.length) list.add(name, shoppingIngredients(rows, people))
+    if (rows.length) list.add(name, shoppingIngredients(rows, servings), true)
   }
   const makePlan = () => {
     if (!table) return
@@ -165,7 +164,7 @@ export default function Plan() {
   }
   const actionable = names.filter(canUse)
   const upcoming = weeks.flatMap((day) => day.names)
-  const ready = upcoming.every(canUse)
+  const ready = weeks.length === 3 && weeks.every((d) => d.people === weeks[0].people) && upcoming.every(canUse)
   const leftOptions = uniqueNames([...pantry, ...actionable.flatMap((n) => getLocalRecipe(n)?.main ?? [])])
   const stock = uniqueNames([...base, ...(expanded ? Object.values(COMMON_INGREDIENTS).flat() : []), ...pantry])
   const card = (
@@ -238,7 +237,7 @@ export default function Plan() {
         <Button
           className='club-alt'
           disabled={!actionable.length}
-          onClick={() => shopping(`${people}人桌 · ${names.join('、')}`, actionable)}
+          onClick={() => shopping(`${people}人桌 · ${actionable.join('、')}`, actionable, people)}
         >
           加入买菜清单
         </Button>
@@ -347,7 +346,7 @@ export default function Plan() {
               <Text className='club-name'>
                 {note.today ? '昨天留下的' : '留给明天'} · {note.names.join('、')}
               </Text>
-              <Text className='club-caption'>只保留到次日结束。先确认食材仍适合食用。</Text>
+              <Text className='club-caption'>请按记录日期处理。先确认食材仍适合食用。</Text>
               <View className='club-line'>
                 <Button
                   className='club-text'
@@ -447,7 +446,9 @@ export default function Plan() {
       )}
       {!!weeks.length && (
         <View className='club-card'>
-          <Text className='club-heading'>三天晚饭 · {weeks[0].people} 人份</Text>
+          <Text className='club-heading'>
+            {ready ? '三天晚饭' : '计划待更新'} · {weeks[0].people} 人份
+          </Text>
           {!ready && <Text className='club-note'>配方已停用或与当前偏好冲突，请重新排三天。</Text>}
           {weeks.map((day) => (
             <View key={day.date}>
@@ -465,7 +466,9 @@ export default function Plan() {
             <Button
               className='club-text'
               disabled={!ready}
-              onClick={() => shopping(`三天晚饭 · ${weeks[0].date} · ${weeks[0].people}人`, upcoming)}
+              onClick={() =>
+                shopping(`三天晚饭 · ${weeks[0].date} · ${weeks[0].people}人`, upcoming, weeks[0].people)
+              }
             >
               三天合并采购
             </Button>

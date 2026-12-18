@@ -1,6 +1,6 @@
 import { fetchRecipeByName, type RecipeOut } from '../services/api'
 import starter from './starter.json'
-import { overridesLocal, reviewedRecipe, publishedRecipes } from '../services/kitchen'
+import { overridesLocal, reviewedRecipe, publishedRecipes, normalizedName } from '../services/kitchen'
 
 export interface Recipe {
   name: string
@@ -14,6 +14,8 @@ export interface Recipe {
   source?: string
   id?: number
   tier?: string
+  revision?:number
+  legacy?:boolean
 }
 
 export interface LocalRecipe extends Recipe {
@@ -62,7 +64,9 @@ for (const dish of starter) {
 const apiCache: Record<string, Recipe> = Object.create(null)
 
 export function getLocalRecipe(name: string): LocalRecipe | null {
-  return reviewedRecipe(name) ?? (!overridesLocal(name) && Object.prototype.hasOwnProperty.call(recipes, name) ? recipes[name] : null)
+  const key = LEGACY_NAMES.get(name) ?? name
+  if(overridesLocal(name))return reviewedRecipe(name) ?? null
+  return reviewedRecipe(key) ?? (!overridesLocal(key) ? recipes[key] ?? null : null)
 }
 
 // Use the owner's published quantities and suppress unavailable local versions.
@@ -70,22 +74,28 @@ export function cookingRecipes() {
   return [...publishedRecipes().filter(d => d.main.length), ...Object.values(recipes).filter(d => !overridesLocal(d.name))]
 }
 
-const ALIASES: Record<string, string[]> = {
+// Always show the real title of a local variant, including the renamed original recipe.
+const LEGACY_NAMES = new Map([['自制豆腐','家常煎豆腐'],['家常豆腐','家常煎豆腐'],['土豆丝','醋溜土豆丝'],['清蒸鲈鱼','清蒸鱼']])
+const ALIASES = new Map(Object.entries({
+  西红柿:['番茄'], 豆腐:['嫩豆腐','老豆腐'], 鸡腿:['鸡腿肉'], 肉末:['猪肉末','猪肉馅'],
+  猪肉馅:['肉末','猪肉末'], 排骨:['小排','猪排骨'], 猪排骨:['排骨','小排'], 米饭:['隔夜米饭','剩饭'],
   番茄: ['西红柿'], 蛋清: ['鸡蛋'],
   嫩豆腐: ['豆腐'], 老豆腐: ['豆腐'], 猪肉末: ['肉末', '猪肉馅'],
   小排: ['排骨', '猪排骨'], 草鱼: ['鱼'], 鲈鱼: ['鱼'],
   隔夜米饭: ['米饭', '剩饭'], 土豆片: ['土豆'], 黄瓜条: ['黄瓜'],
   鸡腿肉: ['鸡腿'], '鸡腿/鸡翅': ['鸡腿', '鸡翅'], '培根/火腿': ['培根', '火腿'],
-}
+}))
 
 export function hasIngredient(selected: Set<string>, name: string) {
-  return selected.has(name) || !!ALIASES[name]?.some(alias => selected.has(alias))
+  const n=normalizedName(name)
+  return selected.has(n) || !!ALIASES.get(n)?.some(alias => selected.has(alias))
 }
 
-export function findLocalRecipesByIngredients(ingredients: string[], limit = 3, allowExtra = false) {
-  const selected = new Set(ingredients.map(name => name.trim()).filter(Boolean))
+export function findLocalRecipesByIngredients(ingredients: string[], limit = 3, allowExtra = false, include:(recipe:LocalRecipe)=>boolean=()=>true) {
+  const selected = new Set(ingredients.map(normalizedName).filter(Boolean))
   const have = (name: string) => hasIngredient(selected, name)
   return cookingRecipes()
+    .filter(include)
     .map(recipe => {
       const missing = recipe.main.filter(name => !have(name))
       return { recipe, missing, matches: recipe.main.length - missing.length }
@@ -159,7 +169,7 @@ function mapRecipeOutToRecipe(item: RecipeOut, fallbackName: string): Recipe {
   const steps = parseSteps(item)
   return {
     name: item.name || fallbackName,
-    id: item.id,
+    legacy:true,
     source: item.steps_source ?? 'unknown',
     tier: item.catalog_state,
     summary: buildSummary(item, steps),
