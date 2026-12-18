@@ -3,6 +3,8 @@ import Taro from '@tarojs/taro'
 import { useCallback, useState } from 'react'
 import { readLocal, splitNames, uniqueNames, writeLocal } from '../../utils/localData'
 import { CATEGORIES, COMMON_INGREDIENTS, PREFERENCES } from './recommendationConfig'
+import PhotoPicker from './PhotoPicker'
+import { pantryFromIngredients } from '../../utils/planner'
 import basket from '../../assets/market-basket.png'
 
 const PREVIOUS_KEY = 'previousIngredients:v1'
@@ -81,6 +83,19 @@ export default function PantryEditor({ pantry }: { pantry: ReturnType<typeof use
         <Button className='input-add-btn' onClick={pantry.addDraft}>添加</Button>
       </View>
 
+      <View className='club-line'>
+        <Button className='club-text' onClick={()=>{
+          const all = uniqueNames([...selected, ...splitNames(pantry.draft)])
+          const error = validate(all)
+          if (error) {
+            Taro.showToast({ title: error, icon: 'none' })
+            return
+          }
+          if (pantryFromIngredients(all)) Taro.navigateTo({ url: '/pages/plan/plan?from=pantry' })
+        }}
+        >指定必用食材 · 配一桌 ›</Button>
+        <PhotoPicker onAdd={ns=>pantry.select(uniqueNames([...selected,...ns]))} />
+      </View>
       {selected.length > 0 ? (
         <View className='selection'>
           <View className='selection__head'>

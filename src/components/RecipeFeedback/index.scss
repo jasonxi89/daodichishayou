@@ -1,0 +1,46 @@
+@use '../../styles/theme' as theme;
+
+.recipe-vote {
+  margin: 24rpx 0;
+  padding: 20rpx 0;
+  border-top: 2rpx dashed theme.$border-2;
+}
+
+.recipe-vote__head,
+.vote-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx;
+  align-items: center;
+  margin-bottom: 16rpx;
+}
+
+.recipe-vote__head {
+  justify-content: space-between;
+  font: 900 28rpx/1.5 theme.$serif-stack;
+}
+
+.vote-actions button,
+.recipe-vote__head button {
+  min-height: 84rpx;
+  padding: 0 22rpx;
+  margin: 0;
+  background: theme.$card;
+  border: 2rpx solid theme.$border-2;
+  border-radius: 44rpx;
+  color: theme.$ink-sub;
+  font: 25rpx/80rpx theme.$body-stack;
+
+  &::after { border: none; }
+}
+
+.recipe-vote__head button {
+  background: theme.$ink;
+  color: theme.$gold-text;
+  border: 0;
+}
+
+.vote-caption {
+  font: 23rpx/1.5 theme.$body-stack;
+  color: theme.$ink-sub;
+}

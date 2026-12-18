@@ -1,0 +1,127 @@
+@use './theme' as t;
+
+.companion {
+  min-height: 100vh;
+  box-sizing: border-box;
+  padding: 24rpx 36rpx calc(60rpx + env(safe-area-inset-bottom));
+  color: t.$ink;
+}
+
+.club-hero, .club-line, .club-choice, .club-actions, .club-ticket {
+  display: flex;
+  align-items: center;
+  gap: 14rpx;
+}
+
+.club-hero, .club-line { justify-content: space-between; }
+.club-hero { margin-bottom: 28rpx; }
+.club-hero__art { width: 210rpx; height: 164rpx; flex: none; }
+.club-eyebrow, .club-caption, .club-name, .club-title, .club-heading { display: block; }
+.club-eyebrow {
+  color: t.$ochre;
+  font: 600 25rpx/1.5 t.$serif-stack;
+  letter-spacing: 3rpx;
+}
+.club-title {
+  margin: 10rpx 0;
+  font: 900 49rpx/1.4 t.$serif-stack;
+  letter-spacing: 2rpx;
+  overflow-wrap: anywhere;
+}
+.club-heading {
+  color: t.$ink;
+  font: 900 31rpx/1.5 t.$serif-stack;
+  margin: 24rpx 0;
+}
+.club-heading.ruled {
+  padding: 0 0 16rpx;
+  border-bottom: 4rpx solid t.$ink;
+}
+.club-name { font: 900 29rpx/1.6 t.$serif-stack; overflow-wrap: anywhere; }
+.club-caption { color: t.$ink-sub; font-size: 25rpx; line-height: 1.6; overflow-wrap: anywhere; }
+.club-note {
+  display: block;
+  font-size: 25rpx;
+  line-height: 1.6;
+  color: t.$ochre;
+  padding: 18rpx 22rpx;
+  border-left: 5rpx solid t.$gold;
+  background: rgba(t.$card,.84);
+  margin: 24rpx 0;
+}
+.club-ticket {
+  padding: 14rpx 0;
+  border-bottom: 2rpx dashed t.$border;
+  flex-wrap: wrap;
+}
+.club-grow { min-width: 0; flex: 1; overflow-wrap: anywhere; }
+.club-choice { flex-wrap: wrap; gap: 12rpx; margin: 10rpx 0 18rpx; }
+.club-actions { margin: 32rpx 0 18rpx; flex-wrap: wrap; }
+.club-chip, .club-text, .club-cta, .club-alt {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 88rpx;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 12rpx 22rpx;
+  border: 2rpx solid t.$border-2;
+  border-radius: 14rpx;
+  background: t.$card;
+  color: t.$ink;
+  font: 500 26rpx/1.4 t.$body-stack;
+  overflow-wrap: anywhere;
+  &::after { border: 0; }
+  &:active { transform: translateY(2rpx); }
+  &[disabled] { opacity: .52; }
+  &.chosen { background: t.$ink; border-color: t.$ink; color: t.$gold-text; }
+  &.rejected { background: #ffeadc; border-color: t.$vermilion; color: t.$vermilion; }
+}
+.club-text { padding: 10rpx; min-width: 88rpx; color: t.$ochre; background: transparent; border: none; }
+.club-alt, .club-cta { min-height: 98rpx; border-radius: 52rpx; font: 900 28rpx/1.5 t.$serif-stack; padding: 12rpx 30rpx; }
+.club-cta {
+  margin: 0 8rpx 8rpx 0;
+  flex: 1 1 224rpx;
+  font-size: 31rpx;
+  letter-spacing: 2rpx;
+  border: 4rpx solid t.$outline-black;
+  background: t.$sticker-orange;
+  @include t.sticker-shadow(6rpx,6rpx);
+}
+.club-card {
+  padding: 24rpx 26rpx;
+  border: 2rpx solid t.$border;
+  border-radius: 16rpx;
+  background: t.$card;
+  margin: 22rpx 0;
+  @include t.paper-shadow;
+}
+.club-card--focus {
+  text-align: center;
+  padding: 50rpx 28rpx;
+  border-top: 7rpx solid t.$gold;
+}
+.club-input {
+  height: 88rpx;
+  box-sizing: border-box;
+  min-width: 0;
+  flex: 1;
+  padding: 0 20rpx;
+  border-radius: 12rpx;
+  background: t.$card;
+  border: 2rpx solid t.$border-2;
+  font-size: 27rpx;
+  margin: 8rpx 0;
+}
+.club-line { flex-wrap: wrap; }
+.club-danger { color: t.$vermilion; }
+.club-segment {
+  display: flex;
+  gap: 8rpx;
+  margin: 14rpx 0;
+  .club-chip { flex: 1; padding: 8rpx; }
+}
+.club-segment > .club-segment { margin: 0; flex: 4; }
+.club-input--block { display: block; width: 100%; margin-bottom: 22rpx; }

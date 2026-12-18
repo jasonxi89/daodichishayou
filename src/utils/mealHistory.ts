@@ -21,7 +21,7 @@ export function readMeals(): Meal[] {
   return data.filter((meal): meal is Meal => (
     meal && typeof meal.id === 'string' && typeof meal.category === 'string'
     && Number.isSafeInteger(meal.ts) && meal.ts > 0
-    && Array.isArray(meal.foods) && meal.foods.length > 0 && meal.foods.length <= 10
+    && Array.isArray(meal.foods) && meal.foods.length > 0 && meal.foods.length <= 30
     && uniqueNames(meal.foods).length === meal.foods.length
   )).slice(0, HISTORY_LIMIT)
 }
@@ -45,4 +45,12 @@ export function availableFoods(pool: string[], meals: Meal[], avoidRecent: boole
   if (!avoidRecent) return choices
   const recent = new Set(meals.slice(0, RECENT_COUNT).flatMap(meal => meal.foods))
   return choices.filter(food => !recent.has(food))
+}
+
+export function rememberMeal(category: string, foods: string[], key?: string) {
+  const ts = Date.now()
+  const id = key ?? `${category}:${ts}`
+  const names = uniqueNames(foods)
+  if (!names.length || names.length > 30) return false
+  return saveMeals([{ id, ts, category, foods: names }, ...readMeals().filter(item => item.id !== id)])
 }

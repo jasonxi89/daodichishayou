@@ -147,3 +147,20 @@ describe('pantry to grocery list', () => {
     expect(screen.getAllByText('清炒')).toHaveLength(1)
   })
 })
+
+it('omits dishes hidden by preferences from both the list and share title', async () => {
+  store.set('taste:v1', { avoid: ['虾'] })
+  request.mockResolvedValueOnce({ statusCode: 200, data: { dishes: [
+    { name: '虾仁炒蛋', summary: '虾和蛋' },
+    { name: '青椒炒蛋', summary: '青椒和蛋' },
+  ] } })
+  render(<Ingredient />)
+  fireEvent.change(screen.getByLabelText('输入食材'), { target: { value: '鸡蛋' } })
+  fireEvent.click(screen.getByText('开做！'))
+  await screen.findByText('青椒炒蛋')
+  expect(screen.queryByText('虾仁炒蛋')).toBeNull()
+  const callbacks = (Taro.useShareAppMessage as jest.Mock).mock.calls
+  const data = callbacks[callbacks.length - 1][0]()
+  expect(data.title).toContain('青椒炒蛋')
+  expect(data.title).not.toContain('虾')
+})

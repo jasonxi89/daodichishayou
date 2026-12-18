@@ -55,6 +55,14 @@ const eventCenter = {
 }
 
 const taroMock = {
+  chooseLocation: jest.fn(),
+  getLocation: jest.fn(),
+  openLocation: jest.fn(),
+  navigateToMiniProgram: jest.fn(),
+  pageScrollTo: jest.fn(),
+  chooseMedia: jest.fn(),
+  compressImage: jest.fn(),
+  getFileSystemManager: jest.fn(),
   request,
   showToast,
   showModal,

@@ -21,6 +21,8 @@ export interface TrendingResponse {
 }
 
 export interface RecipeOut {
+  steps_source?: string | null
+  catalog_state?: string
   id: number
   name: string
   rating: number | null

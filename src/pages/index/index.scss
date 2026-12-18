@@ -276,3 +276,55 @@
   .hero__subtitle { display: none; }
   .hero__art { height: 154rpx; }
 }
+
+.home-shortcuts, .intent { display: flex; align-items: center; gap: 10rpx; }
+
+.home-shortcuts { margin: 4rpx 0 20rpx; }
+
+.home-shortcut, .intent-item {
+  display: flex;
+  min-height: 84rpx;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  border: 2rpx solid theme.$border-2;
+  border-radius: 14rpx;
+  background: theme.$card;
+  color: theme.$ink;
+  font: 900 26rpx/1.4 theme.$serif-stack;
+  white-space: nowrap;
+
+  &::after { border: 0; }
+}
+
+.home-shortcut:first-child {
+  border-color: theme.$vermilion;
+  color: theme.$vermilion;
+  background: #ffede2;
+}
+
+.intent { margin: 14rpx 0 0; padding: 6rpx; background: theme.$divider; border-radius: 42rpx; }
+.intent-item {
+  min-height: 68rpx;
+  border: 0;
+  border-radius: 38rpx;
+  font-size: 25rpx;
+  background: transparent;
+
+  &--on {
+    background: theme.$card;
+    color: theme.$vermilion;
+    @include theme.paper-shadow;
+  }
+}
+
+@media (max-height: 660px) {
+  .hero { min-height: 142rpx; margin: 0 0 12rpx; }
+  .hero__heading { margin: 4rpx 0; font-size: 60rpx; }
+  .hero__art { height: 150rpx; }
+  .hero__subtitle { display: none; }
+  .home-shortcut { min-height: 80rpx; }
+}

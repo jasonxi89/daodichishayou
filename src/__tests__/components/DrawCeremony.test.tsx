@@ -66,13 +66,13 @@ describe('DrawCeremony', () => {
   it('renders the ceremony caption with Chinese servings and draw index', () => {
     renderCeremony({ category: '火锅烫涮', servings: 3, drawIndex: 128 })
 
-    expect(screen.getByText('火锅烫涮 · 叁份 · 第 128 抽')).toBeInTheDocument()
+    expect(screen.getByText('火锅烫涮 · 叁道 · 第 128 抽')).toBeInTheDocument()
   })
 
   it('falls back to arabic numerals beyond the Chinese numeral range', () => {
     renderCeremony({ servings: 12 })
 
-    expect(screen.getByText(/· 12份 ·/)).toBeInTheDocument()
+    expect(screen.getByText(/· 12道 ·/)).toBeInTheDocument()
   })
 
   it('also lets a thumb skip the wait from the bottom button', () => {

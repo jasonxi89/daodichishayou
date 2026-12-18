@@ -21,6 +21,9 @@ import MealChoices from '../../components/MealChoices'
 import noodleBowl from '../../assets/noodle-bowl.png'
 import { getFoodEmoji } from '../../utils/foodMeta'
 import { CHEF_ERROR, getCategoryGenerationError } from '../../utils/toastCopy'
+import { allowed, useTaste } from '../../utils/taste'
+import { useCatalog } from '../../services/kitchen'
+import { getLocalRecipe } from '../../data/recipes'
 import './index.scss'
 
 const AI_CACHE_TTL_MS = 24 * 60 * 60 * 1000 // 1 day
@@ -28,7 +31,15 @@ const AI_CACHE_TTL_MS = 24 * 60 * 60 * 1000 // 1 day
 
 type NavState = 'idle' | 'navigating' | 'failed'
 
+type Intent = 'any' | 'out' | 'cook'
+const intents: [Intent, string][] = [['any','都可以'], ['cook','在家做'], ['out','出去吃']]
+const shortcuts = [
+  ['一起定','together/together'], ['常吃的店','places/places'], ['配一桌','plan/plan'], ['家庭点菜','together/together?kind=family'],
+]
+const openTaste = () => Taro.navigateTo({ url: '/pages/taste/taste' })
+
 interface DrawContext {
+  intent?: Intent
   category: string
   servings: number
   pool: string[]
@@ -44,6 +55,10 @@ export default function Index() {
     activeCategoryRef.current = cat
     _setActiveCategory(cat)
   }, [])
+  const [intent, setIntent] = useState<Intent>('any')
+  const [favoritesOnly, setFavoritesOnly] = useState(false)
+  const { taste } = useTaste()
+  const catalog = useCatalog()
   const [count, setCount] = useState(1)
   const [drawCount, setDrawCount] = useState(() => getDrawCount())
 
@@ -69,10 +84,13 @@ export default function Index() {
   useEffect(() => {
     const refresh = () => setNow(new Date())
     const timer = setInterval(refresh, 60000)
+    const favorites = () => { setFavoritesOnly(true); setSkipped([]) }
+    Taro.eventCenter.on('ddcsy:favorite-draw', favorites)
     Taro.onAppShow(refresh)
     Taro.eventCenter.on(HISTORY_CHANGED, setMeals)
     return () => {
       clearInterval(timer)
+      Taro.eventCenter.off('ddcsy:favorite-draw', favorites)
       Taro.offAppShow(refresh)
       Taro.eventCenter.off(HISTORY_CHANGED, setMeals)
     }
@@ -137,18 +155,29 @@ export default function Index() {
     return merged
   }, [backendCategoryNotes, customFoodList, trendingFoods.length])
 
-  const choices = useMemo(() => availableFoods(mergedFoodList[activeCategory], meals, avoidRecent),
-    [mergedFoodList, activeCategory, meals, avoidRecent])
+  const activePool = favoritesOnly ? taste.likes : mergedFoodList[activeCategory]
+  const categoryName = favoritesOnly ? '我的收藏' : activeCategory
+  const eligible = useMemo(() => {
+    const online = new Map(catalog.items.flatMap(item => [item.name, ...item.aliases].map(n => [n,item] as const)))
+    return uniqueNames(activePool).filter(name => {
+      const dish = online.get(name)
+      const local = getLocalRecipe(name)
+      if (intent === 'cook' && !dish && !local) return false
+      return allowed(taste, name, [...(dish?.main || []), ...(local?.ingredients || [])], now)
+    })
+  }, [activePool, catalog, intent, taste, now])
+  const choices = useMemo(() => availableFoods(eligible, meals, avoidRecent),
+    [eligible, meals, avoidRecent])
   const pool = useMemo(() => {
     const excluded = new Set(skipped)
     return choices.filter(name => !excluded.has(name))
   }, [choices, skipped])
   const maxCount = Math.min(10, Math.max(1, pool.length))
   const servings = Math.min(count, maxCount)
-  const emptyCustom = customFoodList[activeCategory]?.length === 0
-  const filteredOut = !choices.length && !!mergedFoodList[activeCategory]?.length
+  const emptyCustom = !favoritesOnly && customFoodList[activeCategory]?.length === 0
+  const filteredOut = !choices.length && eligible.length > 0
   const excludedAll = !pool.length && !!choices.length
-  const poolLabel = filteredOut ? '最近都吃过' : loading ? '备菜中' : `${pool.length} 道可选`
+  const poolLabel = filteredOut ? '最近都吃过' : loading && !favoritesOnly ? '备菜中' : `${pool.length} 道可选`
 
   const toggleAvoid = () => {
     if (writeLocal(AVOID_RECENT_KEY, !avoidRecent)) setAvoidRecent(!avoidRecent)
@@ -159,9 +188,9 @@ export default function Index() {
   const drawContextRef = useRef<DrawContext | null>(null)
 
   const getPool = useCallback(() => {
-    drawContextRef.current = { category: activeCategory, servings, pool: [...pool] }
+    drawContextRef.current = { category: categoryName, intent, servings, pool: [...pool] }
     return pool
-  }, [activeCategory, servings, pool])
+  }, [categoryName, intent, servings, pool])
 
   const resetCeremonyRef = useRef<(() => void) | null>(null)
 
@@ -202,6 +231,7 @@ export default function Index() {
       nextIndex = commitDrawResult({
         foods,
         category: context.category,
+        intent: context.intent,
         servings: context.servings,
         pool: context.pool,
       })
@@ -216,7 +246,7 @@ export default function Index() {
 
   const { phase, mainResult, startDraw, skip, reset } = useDrawCeremony({
     count: servings,
-    isBlocked: loading || navState !== 'idle',
+    isBlocked: (loading && !favoritesOnly) || navState !== 'idle',
     getPool,
     onDone: handleDrawDone,
   })
@@ -338,10 +368,15 @@ export default function Index() {
   function primaryAction() {
     if (navState === 'navigating') return { label: '正在打开结果', disabled: true }
     if (navState === 'failed') return { label: '重新打开结果', run: openResultPage }
-    if (loading) return { label: '正在备菜', disabled: true }
+    if (favoritesOnly && !taste.likes.length) return { label: '添加收藏', run: openTaste }
+    if (!favoritesOnly && loading) return { label: '正在备菜', disabled: true }
     if (excludedAll) return { label: '恢复候选', run: () => setSkipped([]) }
     if (filteredOut) return { label: '取消避开', run: toggleAvoid }
     if (emptyCustom) return { label: '添加菜名', run: () => setShowCustomMenu(true) }
+    if (!eligible.length && activePool?.length) {
+      if (intent === 'cook') return { label: '换个条件', run: () => setIntent('any') }
+      return { label: '调整偏好', run: openTaste }
+    }
     if (!pool.length && activeCategory === '热门推荐') return { label: '换成随便', run: () => setActiveCategory('随便') }
     if (!pool.length) return { label: '重新备菜', run: () => handleCategoryClick(activeCategory) }
     return { label: '为我定夺', run: () => startDraw() }
@@ -391,6 +426,15 @@ export default function Index() {
             </View>
             <Image className='hero__art' src={noodleBowl} mode='aspectFit' aria-hidden />
           </View>
+          <View className='home-shortcuts'>
+            {shortcuts.map(([label,path]) => (
+              <Button key={label} className='home-shortcut' onClick={()=>{
+                if (path.startsWith('together')) writeLocal('invitationFoods', pool.slice(0,30), true)
+                Taro.navigateTo({ url: '/pages/'+path })
+              }}
+              >{label}</Button>
+            ))}
+          </View>
           <DigestCard
             fallback={pool.length > 0 ? (
               <Button className='sample-menu' aria-label='预览本次候选菜单' onClick={() => setShowChoices(true)}>
@@ -402,16 +446,24 @@ export default function Index() {
           />
           <MenuGrid
             categories={allCategories}
-            active={activeCategory}
+            active={favoritesOnly ? '' : activeCategory}
             loadingCategory={loading ? activeCategory : null}
             notes={categoryNotes}
-            onSelect={handleCategoryClick}
-            onCustomize={() => setShowCustomMenu(true)}
+            onTaste={openTaste}
+            onSelect={cat => { setFavoritesOnly(false); handleCategoryClick(cat) }}
+            onCustomize={() => {setFavoritesOnly(false); setShowCustomMenu(true)}}
           />
         </View>
       </ScrollView>
 
       <View className='draw-dock'>
+        <View className='intent'>
+          {intents.map(([id, label]) => (
+            <Button key={id} className={`intent-item ${id===intent?'intent-item--on':''}`}
+              aria-pressed={intent===id} onClick={()=>setIntent(id)}
+            >{label}</Button>
+          ))}
+        </View>
         <View className='draw-dock__info'>
           <Button
             className='draw-dock__pool'
@@ -419,7 +471,7 @@ export default function Index() {
             onClick={() => setShowChoices(true)}
             aria-label={`候选菜单，${poolLabel}`}
           >
-            <Text className='draw-dock__category'>{activeCategory} ·</Text>
+            <Text className='draw-dock__category'>{categoryName} ·</Text>
             <Text className='draw-dock__amount'>{poolLabel}{choices.length ? ' ›' : ''}</Text>
           </Button>
           <Button
