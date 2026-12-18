@@ -1,4 +1,3 @@
-import React from 'react'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import * as taroMock from '@tarojs/taro'
 
@@ -20,7 +19,7 @@ async function selectAndRecommend() {
   fireEvent.click(screen.getByText('番茄'))
   fireEvent.click(screen.getByText('开做！'))
   await waitFor(() => {
-    expect(screen.getByText('网络开小差，先看看这些经典搭配')).toBeInTheDocument()
+    expect(screen.getByText('暂时连不上，已查本地菜谱')).toBeInTheDocument()
   })
 }
 
@@ -34,7 +33,8 @@ describe('ingredient recommendation silent fallback', () => {
 
     await selectAndRecommend()
 
-    expect(screen.getByText('番茄炒蛋')).toBeInTheDocument()
+    expect(screen.getByText('凉拌番茄')).toBeInTheDocument()
+    expect(screen.queryByText('番茄炒蛋')).not.toBeInTheDocument()
     expect(screen.getByText('重试')).toBeInTheDocument()
     expect(mockShowToast).not.toHaveBeenCalledWith(
       expect.objectContaining({ title: '网络异常，请重试' }),
@@ -49,7 +49,8 @@ describe('ingredient recommendation silent fallback', () => {
 
     await selectAndRecommend()
 
-    expect(screen.getByText('番茄炒蛋')).toBeInTheDocument()
+    expect(screen.getByText('凉拌番茄')).toBeInTheDocument()
+    expect(screen.queryByText('番茄炒蛋')).not.toBeInTheDocument()
     expect(mockShowToast).not.toHaveBeenCalled()
   })
 
@@ -64,6 +65,6 @@ describe('ingredient recommendation silent fallback', () => {
     await waitFor(() => {
       expect(screen.getByText('远端番茄菜')).toBeInTheDocument()
     })
-    expect(screen.queryByText('网络开小差，先看看这些经典搭配')).not.toBeInTheDocument()
+    expect(screen.queryByText('暂时连不上，已查本地菜谱')).not.toBeInTheDocument()
   })
 })

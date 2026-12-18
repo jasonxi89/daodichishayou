@@ -30,6 +30,7 @@
 .recipe-title {
   color: theme.$ink;
   font-family: theme.$serif-stack;
+  overflow-wrap: anywhere;
   font-size: 48rpx;
   font-weight: 900;
   letter-spacing: 4rpx;
@@ -53,9 +54,9 @@
   padding: 6rpx 20rpx;
   border: 2rpx solid theme.$border-2;
   border-radius: 20rpx;
-  color: theme.$gold-dim;
+  color: theme.$ochre;
   font-family: theme.$serif-stack;
-  font-size: 22rpx;
+  font-size: 24rpx;
   font-weight: 900;
 }
 
@@ -85,61 +86,21 @@
 }
 
 .ingredient-tag {
-  padding: 10rpx 24rpx;
+  padding: 12rpx 24rpx;
+  overflow-wrap: anywhere;
   border-radius: 24rpx;
   background: theme.$divider;
   color: theme.$ink-body;
   font-size: 26rpx;
 }
 
-.step-list {
+.recipe-tools {
   display: flex;
-  flex-direction: column;
-  gap: 20rpx;
-}
-
-.step-card {
-  display: flex;
-  overflow: hidden;
-  border: 2rpx solid theme.$divider;
-  border-radius: 16rpx;
-  background: theme.$card;
-}
-
-.step-card-accent {
-  width: 6rpx;
-  flex-shrink: 0;
-  background: linear-gradient(180deg, theme.$gold, #e3c88e, theme.$gold);
-}
-
-.step-card-body {
-  display: flex;
-  flex: 1;
-  align-items: flex-start;
-  gap: 20rpx;
-  padding: 20rpx 24rpx;
-}
-
-.step-number {
-  display: flex;
-  width: 48rpx;
-  height: 48rpx;
-  min-width: 48rpx;
   align-items: center;
   justify-content: center;
-  border: 2rpx solid theme.$gold-dim;
-  border-radius: 50%;
-  color: theme.$gold-dim;
-  font-family: theme.$serif-stack;
-  font-size: 26rpx;
-  font-weight: 900;
-}
-
-.step-text {
-  padding-top: 4rpx;
-  color: theme.$ink-body;
-  font-size: 28rpx;
-  line-height: 1.6;
+  flex-wrap: wrap;
+  gap: 16rpx;
+  margin-top: 28rpx;
 }
 
 .recipe-footer {
@@ -178,9 +139,4 @@
   font-family: theme.$happy-stack;
   font-size: 30rpx;
   letter-spacing: 4rpx;
-}
-
-.footer-text {
-  color: theme.$weak;
-  font-size: 24rpx;
 }

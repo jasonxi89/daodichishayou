@@ -357,7 +357,7 @@ describe('Ingredient page – recommend button', () => {
     fireEvent.click(screen.getByText('开做！'))
 
     await waitFor(() => {
-      expect(screen.getByText('正在翻 2 万本菜谱...')).toBeInTheDocument()
+      expect(screen.getByText('正在搭配食材')).toBeInTheDocument()
     })
   })
 
@@ -447,7 +447,7 @@ describe('Ingredient page – recommend button', () => {
     fireEvent.click(screen.getByText('开做！'))
 
     await waitFor(() => {
-      expect(screen.getByText('网络开小差，先看看这些经典搭配')).toBeInTheDocument()
+      expect(screen.getByText('暂时连不上，已查本地菜谱')).toBeInTheDocument()
     })
     expect(mockShowToast).not.toHaveBeenCalled()
   })
@@ -462,12 +462,12 @@ describe('Ingredient page – recommend button', () => {
     fireEvent.click(screen.getByText('开做！'))
 
     await waitFor(() => {
-      expect(screen.getByText('网络开小差，先看看这些经典搭配')).toBeInTheDocument()
+      expect(screen.getByText('暂时连不上，已查本地菜谱')).toBeInTheDocument()
     })
     expect(mockShowToast).not.toHaveBeenCalled()
   })
 
-  it('reverts button to 开做！ after request completes', async () => {
+  it('offers another recommendation after the request completes', async () => {
     mockRequest.mockResolvedValue({ statusCode: 500, data: {} })
 
     const IngredientPage = loadIngredientPage()
@@ -477,7 +477,7 @@ describe('Ingredient page – recommend button', () => {
     fireEvent.click(screen.getByText('开做！'))
 
     await waitFor(() => {
-      expect(screen.getByText('开做！')).toBeInTheDocument()
+      expect(screen.getByText('重新推荐')).toBeInTheDocument()
     })
   })
 })

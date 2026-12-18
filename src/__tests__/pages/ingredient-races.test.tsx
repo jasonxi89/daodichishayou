@@ -1,14 +1,13 @@
-import React from 'react'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import * as taroMock from '@tarojs/taro'
+
+import IngredientPage from '../../pages/ingredient/ingredient'
+import { fetchDishStepsStreaming } from '../../services/api'
 
 jest.mock('../../services/api', () => ({
   ...jest.requireActual('../../services/api'),
   fetchDishStepsStreaming: jest.fn(),
 }))
-
-import IngredientPage from '../../pages/ingredient/ingredient'
-import { fetchDishStepsStreaming } from '../../services/api'
 
 const mockRequest = taroMock.request as jest.Mock
 const mockFetchSteps = fetchDishStepsStreaming as jest.Mock
@@ -137,6 +136,7 @@ describe('ingredient async request ownership', () => {
     expect(mockRequest).toHaveBeenCalledTimes(2)
 
     loadMore.resolve({ statusCode: 200, data: { dishes: [] } })
+    expect(await screen.findByText('暂时没有更多了')).toBeInTheDocument()
   })
 
   it('invalidates visible results when criteria change before load more', async () => {
@@ -176,7 +176,7 @@ describe('ingredient async request ownership', () => {
     fireEvent.click(screen.getByText('加载更多 ▼'))
     await waitFor(() => expect(screen.getByText('加载中...')).toBeInTheDocument())
 
-    fireEvent.click(screen.getByText('开做！'))
+    fireEvent.click(screen.getByText('重新推荐'))
     await waitFor(() => {
       expect(screen.getByText('番茄蛋汤')).toBeInTheDocument()
       expect(screen.getByText('加载更多 ▼')).toBeInTheDocument()
@@ -201,8 +201,8 @@ describe('ingredient async request ownership', () => {
     fireEvent.click(screen.getByText('开做！'))
 
     await waitFor(() => {
-      expect(screen.getByText('网络开小差，先看看这些经典搭配')).toBeInTheDocument()
-      expect(screen.getByText('番茄炒蛋')).toBeInTheDocument()
+      expect(screen.getByText('线上没找到，已查本地菜谱')).toBeInTheDocument()
+      expect(screen.getByText('凉拌番茄')).toBeInTheDocument()
     })
   })
 })

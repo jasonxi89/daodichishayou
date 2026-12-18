@@ -13,6 +13,8 @@ export const RESULT_PAGE = '/pages/result/result'
 
 export interface DrawResultInput {
   foods: string[]
+  privateMenu?: boolean
+  intent?: 'any' | 'cook' | 'out'
   category: string
   servings: number
   pool: string[]

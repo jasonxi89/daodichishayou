@@ -2,11 +2,11 @@
 
 .ceremony {
   display: flex;
-  min-height: 100vh;
+  height: 100vh;
   box-sizing: border-box;
   flex-direction: column;
   align-items: center;
-  padding: 40rpx 48rpx 180rpx;
+  padding: 48rpx 38rpx 36rpx;
 }
 
 .ceremony__divider {
@@ -16,91 +16,126 @@
 }
 
 .ceremony__eyebrow {
-  margin-top: 28rpx;
-  color: theme.$gold-dim;
+  margin-top: 26rpx;
+  color: theme.$ochre;
   font-family: theme.$serif-stack;
   font-size: 24rpx;
   letter-spacing: 12rpx;
 }
 
-.ceremony__stage {
+.ceremony__scene {
   position: relative;
-  display: flex;
   width: 100%;
-  height: 620rpx;
-  align-items: flex-end;
-  justify-content: center;
+  height: 650rpx;
+  margin: auto 0;
+}
+
+.ceremony__stage {
+  position: absolute;
+  width: 100%;
+  height: 650rpx;
+  bottom: 0;
+  transform-origin: 50% 100%;
+
+  &::before {
+    position: absolute;
+    width: 500rpx;
+    height: 500rpx;
+    bottom: 50rpx;
+    left: 50%;
+    margin-left: -250rpx;
+    border-radius: 50%;
+    background: rgba(theme.$gold-text, .56);
+    content: '';
+  }
 }
 
 .tube {
+  position: absolute;
+  z-index: 2;
+  bottom: 0;
+  left: 50%;
   display: flex;
-  width: 300rpx;
-  min-width: 300rpx;
-  height: 344rpx;
-  min-height: 344rpx;
+  width: 360rpx;
+  height: 340rpx;
   align-items: center;
   justify-content: center;
+  margin: 0 0 0 -180rpx;
   padding: 0;
   border: 0;
-  border-radius: 24rpx 24rpx 36rpx 36rpx;
-  background: linear-gradient(180deg, #8a5a28, #6e4419);
+  background: transparent;
 
-  &::after {
-    border: 0;
-  }
+  &::after { border: 0; }
+}
 
-  &:focus-visible {
-    outline: 4rpx solid theme.$gold;
-    outline-offset: 6rpx;
-  }
+.tube__art {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
 }
 
 .tube__label {
-  width: 44rpx;
-  color: theme.$gold-text;
-  font-family: theme.$serif-stack;
-  font-size: 60rpx;
-  font-weight: 900;
-  line-height: 1.1;
+  z-index: 1;
+  width: 68rpx;
+  color: theme.$ink;
+  font: 900 59rpx/1.18 theme.$serif-stack;
   text-align: center;
   word-break: break-all;
+  pointer-events: none;
+}
+
+.stick,
+.main-stick {
+  position: absolute;
+  box-sizing: border-box;
+  border: 3rpx solid theme.$ink;
+  border-radius: 16rpx;
+  box-shadow: inset 0 0 0 6rpx theme.$gold-text, inset 0 0 0 9rpx theme.$gold;
 }
 
 .stick {
-  position: absolute;
-  bottom: 300rpx;
-  width: 68rpx;
-  height: 260rpx;
-  border: 2rpx solid theme.$border-2;
-  border-radius: 12rpx;
-  background: #f4ecd9;
+  bottom: 250rpx;
+  width: 70rpx;
+  height: 220rpx;
+  background: theme.$gold-text;
+
+  &::before {
+    display: block;
+    width: 26rpx;
+    height: 26rpx;
+    margin: 24rpx auto;
+    border-radius: 50%;
+    background: theme.$vermilion;
+    content: '';
+  }
 }
 
 .stick--left {
-  left: 38%;
+  left: 31%;
   transform: rotate(-18deg);
 }
 
 .stick--right {
-  right: 38%;
+  right: 32%;
   transform: rotate(4deg);
 }
 
 .main-stick {
   position: absolute;
-  bottom: 240rpx;
+  bottom: 207rpx;
+  left: 50%;
+  margin-left: -46rpx;
   display: flex;
   width: 92rpx;
-  min-height: 316rpx;
+  height: 370rpx;
   flex-direction: column;
   align-items: center;
-  padding: 16rpx 0;
-  border: 2rpx solid theme.$border-2;
-  border-radius: 12rpx;
+  padding: 22rpx 0;
   background: theme.$card;
-  transform: translateY(60%) rotate(-8deg);
+  transform: translateY(100rpx) rotate(-8deg);
   transition: transform .5s cubic-bezier(.34, 1.56, .64, 1);
-  @include theme.paper-shadow;
+
 }
 
 .main-stick__emoji {
@@ -146,7 +181,7 @@
 }
 
 .ceremony__motto {
-  margin-top: 32rpx;
+  margin-top: 22rpx;
   color: theme.$ink;
   font-family: theme.$serif-stack;
   font-size: 28rpx;
@@ -154,46 +189,48 @@
 }
 
 .ceremony__caption {
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   margin-top: 16rpx;
-  color: theme.$weak;
-  font-size: 22rpx;
+  color: theme.$ink-sub;
+  font-size: 25rpx;
 }
 
 .ceremony__hint {
   margin-top: 12rpx;
-  color: theme.$weaker;
-  font-size: 22rpx;
+  color: theme.$ink-sub;
+  font-size: 25rpx;
 }
 
-.ceremony__pending {
+.ceremony__skip {
   width: 100%;
-  min-height: 108rpx;
+  min-height: 96rpx;
+  flex: none;
   margin: auto 0 0;
-  border: 0;
+  padding: 0;
+  border: 2rpx solid theme.$border-2;
   border-radius: 54rpx;
-  background: #e8e0cf;
-  color: theme.$weak;
-  font-family: theme.$serif-stack;
-  font-size: 30rpx;
-  letter-spacing: 8rpx;
-  line-height: 108rpx;
+  background: theme.$card;
+  color: theme.$ink;
+  font: 900 30rpx/94rpx theme.$serif-stack;
+  letter-spacing: 6rpx;
 
-  &::after {
-    border: 0;
-  }
+  &::after { border: 0; }
 }
 
 .ceremony--shaking .tube {
   animation: tube-shake .34s ease-in-out infinite;
 }
 
-.ceremony--shaking .stick {
+.ceremony--shaking .stick--left {
   animation: sticks-jiggle .34s ease-in-out infinite;
 }
 
 .ceremony--rising .main-stick,
 .ceremony--done .main-stick {
-  transform: translateY(-30%) rotate(-8deg);
+  transform: translateY(-54rpx) rotate(-8deg);
 }
 
 .ceremony--rising .badge,
@@ -209,4 +246,16 @@
 @keyframes sticks-jiggle {
   0%, 100% { transform: translateY(0) rotate(-18deg); }
   50% { transform: translateY(-10rpx) rotate(-18deg); }
+}
+
+@media (max-height: 610px) {
+  .ceremony__stage { transform: scale(.8); }
+  .ceremony__scene { height: 520rpx; }
+  .ceremony__hint { display: none; }
+  .ceremony__caption { margin-bottom: 24rpx; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ceremony--shaking .tube, .ceremony--shaking .stick--left { animation: none; }
+  .main-stick, .badge { transition: none; }
 }

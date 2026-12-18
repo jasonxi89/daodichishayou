@@ -1,14 +1,13 @@
-import React from 'react'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import * as taroMock from '@tarojs/taro'
+
+import IngredientPage from '../../pages/ingredient/ingredient'
+import { fetchDishStepsStreaming } from '../../services/api'
 
 jest.mock('../../services/api', () => ({
   ...jest.requireActual('../../services/api'),
   fetchDishStepsStreaming: jest.fn(),
 }))
-
-import IngredientPage from '../../pages/ingredient/ingredient'
-import { fetchDishStepsStreaming } from '../../services/api'
 
 const mockRequest = taroMock.request as jest.Mock
 const mockFetchDishStepsStreaming = fetchDishStepsStreaming as jest.Mock
@@ -53,9 +52,9 @@ describe('Ingredient page progressive recommendation flow', () => {
     fireEvent.click(screen.getByText('番茄'))
     fireEvent.click(screen.getByText('开做！'))
 
-    expect(screen.getByText('正在翻 2 万本菜谱...')).toBeInTheDocument()
+    expect(screen.getByText('正在搭配食材')).toBeInTheDocument()
     await waitFor(
-      () => expect(screen.getByText('大厨思考中...')).toBeInTheDocument(),
+      () => expect(screen.getByText('正在挑选菜谱')).toBeInTheDocument(),
       { timeout: 4000 },
     )
   })

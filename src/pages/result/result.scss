@@ -6,7 +6,7 @@
   box-sizing: border-box;
   flex-direction: column;
   align-items: center;
-  padding: 120rpx 48rpx 60rpx;
+  padding: 28rpx 36rpx calc(36rpx + env(safe-area-inset-bottom));
 }
 
 .result__divider {
@@ -17,18 +17,21 @@
 
 .result__eyebrow {
   margin-top: 24rpx;
-  color: theme.$gold-dim;
+  text-align: center;
+  overflow-wrap: anywhere;
+  color: theme.$ochre;
   font-family: theme.$serif-stack;
-  font-size: 24rpx;
-  letter-spacing: 8rpx;
+  font-weight: 900;
+  font-size: 34rpx;
+  letter-spacing: 5rpx;
 }
 
 .scroll-card {
   position: relative;
   width: 100%;
   box-sizing: border-box;
-  margin-top: 32rpx;
-  padding: 36rpx 32rpx 28rpx;
+  margin-top: 44rpx;
+  padding: 54rpx 26rpx 24rpx;
   border: 2rpx solid theme.$border;
   border-radius: 12rpx;
   background: theme.$card;
@@ -65,19 +68,20 @@
 
 .scroll-card__date {
   display: block;
-  color: theme.$gold-dim;
+  color: theme.$ochre;
   font-size: 22rpx;
   text-align: center;
 }
 
 .dish-list {
-  max-height: 640rpx;
+  max-height: 43vh;
   margin-top: 20rpx;
 }
 
 .dish-row {
   display: flex;
-  min-height: 116rpx;
+  min-height: 130rpx;
+  padding: 8rpx 4rpx;
   align-items: center;
   border-bottom: 2rpx solid theme.$divider;
   animation: dish-row-fade-in .3s ease-out;
@@ -93,8 +97,8 @@
 }
 
 .dish-row__index {
-  width: 40rpx;
-  color: theme.$gold-dim;
+  width: 36rpx;
+  color: theme.$ochre;
   font-family: theme.$serif-stack;
   font-size: 26rpx;
   font-weight: 900;
@@ -102,8 +106,8 @@
 
 .dish-chip {
   display: flex;
-  width: 76rpx;
-  height: 76rpx;
+  width: 72rpx;
+  height: 72rpx;
   align-items: center;
   justify-content: center;
   border-radius: 20rpx;
@@ -125,12 +129,12 @@
 .dish-row__name {
   min-width: 0;
   flex: 1;
-  margin-left: 18rpx;
+  margin: 0 14rpx;
   color: theme.$ink;
   font-family: theme.$serif-stack;
-  font-size: 38rpx;
+  font-size: 34rpx;
   font-weight: 900;
-  letter-spacing: 4rpx;
+  letter-spacing: 2rpx;
   overflow-wrap: anywhere;
 }
 
@@ -142,7 +146,7 @@
   border: 2rpx solid theme.$border-2;
   border-radius: 24rpx;
   background: theme.$card;
-  color: theme.$gold-dim;
+  color: theme.$ochre;
   font-family: theme.$serif-stack;
   font-size: 22rpx;
   font-weight: 900;
@@ -176,14 +180,14 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-top: 20rpx;
-  padding-top: 20rpx;
+  margin-top: 8rpx;
+  padding-top: 18rpx;
   border-top: 2rpx dashed theme.$divider;
 }
 
 .scroll-card__note {
-  color: theme.$weak;
-  font-size: 21rpx;
+  color: theme.$ink-sub;
+  font-size: 24rpx;
 }
 
 .seal {
@@ -209,9 +213,10 @@
 }
 
 .result__easter-egg {
-  margin-top: 28rpx;
-  color: theme.$weak;
-  font-size: 21rpx;
+  flex: 1;
+  line-height: 1.5;
+  color: theme.$ink-sub;
+  font-size: 24rpx;
 }
 
 .result__actions {
@@ -220,11 +225,12 @@
   align-items: center;
   gap: 24rpx;
   margin-top: auto;
-  padding-top: 48rpx;
+  padding-top: 16rpx;
 }
 
 .result__secondary {
   min-width: 200rpx;
+  padding: 0 16rpx;
   min-height: 108rpx;
   margin: 0;
   border: 2rpx solid theme.$border-2;
@@ -243,6 +249,7 @@
 
 .result__primary {
   min-height: 108rpx;
+  padding: 0 8rpx;
   flex: 1;
   margin: 0 8rpx 8rpx 0;
   border: 5rpx solid theme.$outline-black;
@@ -257,4 +264,128 @@
   &::after {
     border: 0;
   }
+}
+
+.dish-row__actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+
+.dish-row__refresh[disabled] {
+  opacity: .42;
+  box-shadow: none;
+  color: theme.$ink;
+}
+
+.scroll-card--single {
+  .dish-row {
+    flex-direction: column;
+    padding: 16rpx 0 32rpx;
+    text-align: center;
+  }
+
+  .dish-row__index { display: none; }
+
+  .dish-chip {
+    width: 124rpx;
+    height: 124rpx;
+    border-radius: 50%;
+    font-size: 68rpx;
+  }
+
+  .dish-row__name {
+    max-width: 100%;
+    margin: 16rpx 0 32rpx;
+    font-size: 50rpx;
+    letter-spacing: 4rpx;
+    line-height: 1.4;
+  }
+
+  .dish-row__refresh,
+  .dish-row__recipe {
+    min-width: 166rpx;
+    font-size: 27rpx;
+    border-radius: 44rpx;
+  }
+
+  .dish-row__recipe { margin-right: 24rpx; }
+}
+
+.result__tools {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: 16rpx;
+  margin: 16rpx 0;
+}
+
+.result__share,
+.scroll-card__undo {
+  flex: none;
+  min-height: 88rpx;
+  margin: 0;
+  padding: 0 24rpx;
+  background: transparent;
+  color: theme.$ochre;
+  font-size: 25rpx;
+  line-height: 88rpx;
+  font-weight: 600;
+
+  &::after { border: 0; }
+}
+
+.scroll-card__undo {
+  padding: 0 8rpx;
+  text-decoration: underline;
+}
+
+.result__share {
+  background: theme.$card;
+  border: 2rpx solid theme.$border-2;
+  border-radius: 48rpx;
+}
+
+.result__bottom {
+  width: 100%;
+  margin-top: auto;
+}
+
+.result__hint {
+  display: block;
+  color: theme.$ink-sub;
+  font-size: 24rpx;
+  text-align: center;
+}
+
+.result__primary[disabled] {
+  background: theme.$gold-text;
+  color: theme.$ink;
+  box-shadow: none;
+}
+
+@media (max-height: 600px) {
+  .result { padding-top: 10rpx; padding-bottom: calc(16rpx + env(safe-area-inset-bottom)); }
+  .result__eyebrow { margin-top: 12rpx; font-size: 28rpx; }
+  .scroll-card { margin-top: 36rpx; padding-top: 42rpx; }
+  .dish-list { max-height: 35vh; }
+  .scroll-card--single {
+    .dish-chip { width: 80rpx; height: 80rpx; font-size: 44rpx; }
+    .dish-row__name { margin: 12rpx 0 20rpx; font-size: 40rpx; }
+    .dish-row { padding: 0 0 16rpx; }
+  }
+}
+
+.result-more {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-around;
+}
+
+.result-reason {
+  width: 100%;
+  padding: 14rpx 0;
+  .club-chip { flex: 1; padding: 8rpx; }
 }

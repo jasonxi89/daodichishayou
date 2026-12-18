@@ -4,7 +4,7 @@ import devConfig from './dev'
 import prodConfig from './prod'
 
 // https://taro-docs.jd.com/docs/next/config#defineconfig-辅助函数
-export default defineConfig<'webpack5'>(async (merge, { command, mode }) => {
+export default defineConfig<'webpack5'>(async (merge) => {
   const baseConfig: UserConfigExport<'webpack5'> = {
     projectName: 'daodichishayou-taro',
     date: '2026-2-8',
@@ -21,6 +21,8 @@ export default defineConfig<'webpack5'>(async (merge, { command, mode }) => {
       "@tarojs/plugin-generator"
     ],
     defineConstants: {
+      TAKEAWAY_APP_ID: JSON.stringify(process.env.TAKEAWAY_APP_ID || ''),
+      TAKEAWAY_PATH: JSON.stringify(process.env.TAKEAWAY_PATH || ''),
     },
     copy: {
       patterns: [
@@ -34,6 +36,7 @@ export default defineConfig<'webpack5'>(async (merge, { command, mode }) => {
       enable: false // Webpack 持久化缓存配置，建议开启。默认配置请参考：https://docs.taro.zone/docs/config-detail#cache
     },
     mini: {
+      commonChunks: chunks => [...chunks, 'fonts'],
       postcss: {
         pxtransform: {
           enable: true,
@@ -51,6 +54,15 @@ export default defineConfig<'webpack5'>(async (merge, { command, mode }) => {
       },
       webpackChain(chain) {
         chain.resolve.plugin('tsconfig-paths').use(TsconfigPathsPlugin)
+        // Keep the two WOFF subsets out of the entry script as the vocabulary grows.
+        const split = chain.optimization.get('splitChunks') || {}
+        chain.optimization.splitChunks({
+          ...split,
+          cacheGroups: {
+            ...split.cacheGroups,
+            fonts: { name: 'fonts', test: /[\\/]src[\\/]assets[\\/]fonts[\\/]/, chunks: 'all', priority: 100, enforce: true },
+          },
+        })
       }
     }
   }

@@ -7,6 +7,7 @@ const showModal = jest.fn().mockImplementation(({ success }: { success?: (res: {
 })
 const getStorageSync = jest.fn().mockReturnValue({})
 const setStorageSync = jest.fn()
+const setClipboardData = jest.fn()
 const navigateTo = jest.fn()
 const navigateBack = jest.fn()
 const reLaunch = jest.fn()
@@ -19,6 +20,8 @@ const useRouter = jest.fn().mockReturnValue({ params: {} })
 const useShareAppMessage = jest.fn()
 const useShareTimeline = jest.fn()
 const useLaunch = jest.fn()
+const onAppShow = jest.fn()
+const offAppShow = jest.fn()
 
 // Canvas / share image mocks
 const createEmptySelectorQuery = () => ({
@@ -52,11 +55,21 @@ const eventCenter = {
 }
 
 const taroMock = {
+  onAppHide: jest.fn(), offAppHide: jest.fn(),
+  chooseLocation: jest.fn(),
+  getLocation: jest.fn(),
+  openLocation: jest.fn(),
+  navigateToMiniProgram: jest.fn(),
+  pageScrollTo: jest.fn(),
+  chooseMedia: jest.fn(),
+  compressImage: jest.fn(),
+  getFileSystemManager: jest.fn(),
   request,
   showToast,
   showModal,
   getStorageSync,
   setStorageSync,
+  setClipboardData,
   navigateTo,
   navigateBack,
   reLaunch,
@@ -75,6 +88,8 @@ const taroMock = {
   useShareAppMessage,
   useShareTimeline,
   useLaunch,
+  onAppShow,
+  offAppShow,
 }
 
 // Named exports
@@ -84,6 +99,7 @@ export {
   showModal,
   getStorageSync,
   setStorageSync,
+  setClipboardData,
   navigateTo,
   navigateBack,
   reLaunch,
@@ -102,6 +118,8 @@ export {
   useShareAppMessage,
   useShareTimeline,
   useLaunch,
+  onAppShow,
+  offAppShow,
 }
 
 // Default export (matches `import Taro from '@tarojs/taro'` usage)

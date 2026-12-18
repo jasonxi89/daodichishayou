@@ -1,52 +1,78 @@
 import { Button, Text, View } from '@tarojs/components'
 import Taro from '@tarojs/taro'
-import { useEffect, useState } from 'react'
+import { type ReactElement, useEffect, useState } from 'react'
 import { fetchDigest, type FoodDigest } from '../../services/api'
+import { cacheExpiry, digestExpiry, DIGEST_CACHE_TTL, DIGEST_STORAGE_KEY, readDigestCache, type DigestCacheEntry } from './cache'
 import './index.scss'
 
-const DIGEST_STORAGE_KEY = 'digestCache'
-
-function getTodayKey(): string {
-  const now = new Date()
-  const month = String(now.getMonth() + 1).padStart(2, '0')
-  const day = String(now.getDate()).padStart(2, '0')
-  return `${now.getFullYear()}-${month}-${day}`
-}
-
-// 同日缓存：同一天只请求一次（参考 aiCategoryCache 模式）
-function readTodayCachedDigest(): FoodDigest | null {
-  try {
-    const cached = Taro.getStorageSync(DIGEST_STORAGE_KEY)
-    if (cached && typeof cached === 'object' && cached.date === getTodayKey() && cached.digest) {
-      return cached.digest as FoodDigest
-    }
-  } catch {
-    // 存储读取异常按无缓存处理
-  }
-  return null
-}
-
-export default function DigestCard() {
-  const [digest, setDigest] = useState<FoodDigest | null>(() => readTodayCachedDigest())
+export default function DigestCard({ fallback = null }: { fallback?: ReactElement | null }) {
+  const [initialCache] = useState(readDigestCache)
+  const [digest, setDigest] = useState<FoodDigest | null>(initialCache?.digest ?? null)
   const [isLoading, setIsLoading] = useState(() => digest === null)
   const [isExpanded, setIsExpanded] = useState(false)
 
   useEffect(() => {
-    if (digest) return
+    let disposed = false
+    let inFlight = false
+    let cached: DigestCacheEntry | null = initialCache
+    let timer: ReturnType<typeof setTimeout> | undefined
 
-    fetchDigest()
-      .then((data) => {
-        if (!data) return
-        setDigest(data)
-        Taro.setStorageSync(DIGEST_STORAGE_KEY, { date: getTodayKey(), digest: data })
-      })
-      .catch(() => {
-        // 静默降级：请求失败整个卡片不渲染，不占位、不弹错误
-      })
-      .finally(() => {
-        setIsLoading(false)
-      })
-  }, [digest])
+    function schedule() {
+      if (disposed) return
+      const now = Date.now()
+      // If content expires between validation and scheduling, clear it on the
+      // next tick instead of accidentally retaining it for another full TTL.
+      const next = cached ? (cacheExpiry(cached, now) || now) : now + DIGEST_CACHE_TTL
+      timer = setTimeout(() => { void refresh() }, Math.max(1, next - now))
+    }
+
+    async function refresh() {
+      if (disposed || inFlight) return
+      if (cacheExpiry(cached)) {
+        schedule()
+        return
+      }
+      // Expired content disappears even if the next request is slow/fails.
+      cached = null
+      inFlight = true
+      setDigest(null)
+      setIsLoading(true)
+      try {
+        const data = await fetchDigest()
+        if (disposed) return
+        if (data && digestExpiry(data)) {
+          cached = { digest: data, fetchedAt: Date.now() }
+          setDigest(data)
+          try {
+            Taro.setStorageSync(DIGEST_STORAGE_KEY, cached)
+          } catch {
+            // A storage failure must not hide a valid in-memory digest.
+          }
+        }
+      } catch {
+        // Keep the existing silent fallback when no fresh digest is available.
+      } finally {
+        inFlight = false
+        if (!disposed) {
+          setIsLoading(false)
+          schedule()
+        }
+      }
+    }
+
+    const onShow = () => {
+      if (inFlight) return
+      if (timer !== undefined) clearTimeout(timer)
+      void refresh()
+    }
+    Taro.onAppShow(onShow)
+    void refresh()
+    return () => {
+      disposed = true
+      if (timer !== undefined) clearTimeout(timer)
+      Taro.offAppShow(onShow)
+    }
+  }, [initialCache])
 
   if (isLoading) {
     return (
@@ -63,7 +89,7 @@ export default function DigestCard() {
     )
   }
 
-  if (!digest) return null
+  if (!digest) return fallback
 
   return (
     <Button

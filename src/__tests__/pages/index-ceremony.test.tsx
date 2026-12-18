@@ -2,6 +2,13 @@ import React from 'react'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import * as taroMock from '@tarojs/taro'
 
+// Keep the timed home interactions independent of the digest request.
+// The real card is exercised by digest-card and personal-menu.
+jest.mock('../../components/DigestCard', () => ({
+  __esModule: true,
+  default: ({ fallback }: { fallback: React.ReactNode }) => fallback,
+}))
+
 jest.mock('../../data/recipes', () => ({
   __esModule: true,
   getLocalRecipe: jest.fn().mockReturnValue(null),
@@ -61,7 +68,7 @@ describe('Index draw ceremony wiring', () => {
     startCeremony()
 
     expect(container.querySelector('.ceremony')).toBeInTheDocument()
-    expect(screen.queryByText('菜单 · 择一挂')).not.toBeInTheDocument()
+    expect(screen.queryByText('挑个口味')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: '为我定夺' })).not.toBeInTheDocument()
   })
 
@@ -127,7 +134,7 @@ describe('Index draw ceremony wiring', () => {
     finishCeremony()
 
     expect(screen.queryByRole('button', { name: '查看菜谱' })).not.toBeInTheDocument()
-    expect(screen.getByText('今晚食何')).toBeInTheDocument()
+    expect(screen.getByText(/^(早饭|午饭|晚饭|点心|夜宵)吃啥$/)).toBeInTheDocument()
   })
 })
 
@@ -238,7 +245,7 @@ describe('Index draw context and recovery', () => {
     const IndexPage = loadIndexPage()
     render(<IndexPage />)
 
-    fireEvent.click(screen.getByRole('button', { name: '增加份数' }))
+    fireEvent.click(screen.getByRole('button', { name: '增加道数' }))
     startCeremony()
 
     const handler = mockEventCenter.on.mock.calls.find(([event]) => event === 'ddcsy:redraw')![1]

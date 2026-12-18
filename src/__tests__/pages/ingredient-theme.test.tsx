@@ -61,7 +61,8 @@ describe('Ingredient hybrid-theme layout', () => {
       expect(screen.getByText('番茄炒蛋')).toBeInTheDocument()
     })
 
-    for (const title of ['已选食材', '输入食材', '常用食材', '口味偏好', '为你推荐']) {
+    expect(screen.getByLabelText('输入食材')).toBeInTheDocument()
+    for (const title of ['已选食材', '常用食材', '口味偏好', '为你推荐']) {
       expect(screen.getByText(title)).toBeInTheDocument()
     }
     expect(document.querySelector('.dish-emoji')).toHaveAttribute('aria-hidden', 'true')

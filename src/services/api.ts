@@ -21,6 +21,8 @@ export interface TrendingResponse {
 }
 
 export interface RecipeOut {
+  steps_source?: string | null
+  catalog_state?: string
   id: number
   name: string
   rating: number | null
@@ -39,7 +41,15 @@ export interface RecipeSearchResponse {
   items: RecipeOut[]
 }
 
-export interface RecommendedDish {
+interface DishIdentity {
+  recipe_id?: number
+  revision?: number
+  source?: string
+  tier?: string
+  known_ingredients?: string[]
+}
+
+export interface RecommendedDish extends DishIdentity {
   name: string
   summary: string
   ingredients: string[]
@@ -49,7 +59,7 @@ export interface RecommendedDish {
   extra_ingredients?: string[] | null
 }
 
-export interface QuickDish {
+export interface QuickDish extends DishIdentity {
   name: string
   summary: string
   difficulty?: string
@@ -85,6 +95,7 @@ export interface FoodDigest {
   top_foods: string[]
   recommendation: string | null
   updated_at: string
+  valid_until?: string | null
 }
 
 // === Generic request helper ===

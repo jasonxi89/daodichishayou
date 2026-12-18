@@ -1,6 +1,9 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import * as taroMock from '@tarojs/taro'
 
+import IngredientPage from '../../pages/ingredient/ingredient'
+import { drawShareCard } from '../../pages/ingredient/shareCard'
+
 jest.mock('../../pages/ingredient/shareCard', () => ({
   drawShareCard: jest.fn(),
 }))
@@ -8,9 +11,6 @@ jest.mock('../../utils/dateLabel', () => ({
   ...jest.requireActual('../../utils/dateLabel'),
   getDateShort: jest.fn(() => '七月十九'),
 }))
-
-import IngredientPage from '../../pages/ingredient/ingredient'
-import { drawShareCard } from '../../pages/ingredient/shareCard'
 
 const mockRequest = taroMock.request as jest.Mock
 const mockCreateSelectorQuery = taroMock.createSelectorQuery as jest.Mock
@@ -27,18 +27,20 @@ describe('Ingredient share-card Canvas pipeline', () => {
     jest.clearAllMocks()
   })
 
-  it('preserves the existing empty-result share copy and path', () => {
+  it('shares the pantry entry when there are no results', () => {
     render(<IngredientPage />)
 
     const appShare = latestShareCallback(mockUseShareAppMessage)
     const timelineShare = latestShareCallback(mockUseShareTimeline)
 
     expect(appShare()).toEqual({
-      title: '有材料不知道做什么？到底吃啥哟，专业智能推荐！',
+      title: '冰箱里有啥？一起看看能做什么',
+      imageUrl: expect.any(String),
       path: '/pages/ingredient/ingredient',
     })
     expect(timelineShare()).toEqual({
-      title: '有材料不知道做什么？到底吃啥哟，专业智能推荐！',
+      title: '冰箱里有啥？一起看看能做什么',
+      imageUrl: expect.any(String),
     })
   })
 

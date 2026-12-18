@@ -1,12 +1,15 @@
-import { View, Text, ScrollView, Input } from '@tarojs/components'
+import { View, Text, ScrollView, Input, Button } from '@tarojs/components'
 import Taro from '@tarojs/taro'
 import { useState, useCallback } from 'react'
 import { defaultCategories } from '../../data/defaultFoods'
+import { splitNames, uniqueNames } from '../../utils/localData'
 import './index.scss'
 
 interface CustomMenuPopupProps {
   customFoodList: Record<string, string[]>
-  onSave: (newList: Record<string, string[]>) => void
+  onSave: (newList: Record<string, string[]>) => boolean | void
+  reserved?: string[]
+  onChoose?: (name: string) => void
   onClose: () => void
   onCategoryAdded: (name: string) => void
   onCategoryDeleted: (name: string) => void
@@ -14,7 +17,7 @@ interface CustomMenuPopupProps {
 
 // 自定义菜单弹窗：管理用户自建分类和食物
 export default function CustomMenuPopup(props: CustomMenuPopupProps) {
-  const { customFoodList, onSave, onClose, onCategoryAdded, onCategoryDeleted } = props
+  const { customFoodList, onSave, onClose, onCategoryAdded, onCategoryDeleted, onChoose, reserved = [] } = props
   const [showAddCategory, setShowAddCategory] = useState(false)
   const [newCategoryName, setNewCategoryName] = useState('')
   const [newFoodInputs, setNewFoodInputs] = useState<Record<string, string>>({})
@@ -25,15 +28,15 @@ export default function CustomMenuPopup(props: CustomMenuPopupProps) {
       Taro.showToast({ title: '分类名不能为空', icon: 'none' })
       return
     }
-    if (defaultCategories.includes(name) || customFoodList[name] !== undefined) {
+    if (defaultCategories.includes(name) || reserved.includes(name) || name in customFoodList) {
       Taro.showToast({ title: '分类已存在', icon: 'none' })
       return
     }
-    onSave({ ...customFoodList, [name]: [] })
+    if (onSave({ ...customFoodList, [name]: [] }) === false) return
     setNewCategoryName('')
     setShowAddCategory(false)
     onCategoryAdded(name)
-  }, [newCategoryName, customFoodList, onSave, onCategoryAdded])
+  }, [newCategoryName, customFoodList, onSave, onCategoryAdded, reserved])
 
   const handleDeleteCategory = useCallback((name: string) => {
     Taro.showModal({
@@ -43,7 +46,8 @@ export default function CustomMenuPopup(props: CustomMenuPopupProps) {
         if (res.confirm) {
           const newList = { ...customFoodList }
           delete newList[name]
-          onSave(newList)
+          if (onSave(newList) === false) return
+          setNewFoodInputs(prev => ({ ...prev, [name]: '' }))
           onCategoryDeleted(name)
         }
       },
@@ -51,16 +55,15 @@ export default function CustomMenuPopup(props: CustomMenuPopupProps) {
   }, [customFoodList, onSave, onCategoryDeleted])
 
   const handleAddFood = useCallback((category: string) => {
-    const food = (newFoodInputs[category] || '').trim()
-    if (!food) return
-    if (customFoodList[category] && customFoodList[category].includes(food)) {
+    const foods = splitNames(newFoodInputs[category] || '')
+    if (!foods.length) return
+    const previous = customFoodList[category]
+    const next = uniqueNames([...previous, ...foods])
+    if (next.length === previous.length) {
       Taro.showToast({ title: '食物已存在', icon: 'none' })
       return
     }
-    onSave({
-      ...customFoodList,
-      [category]: [...(customFoodList[category] || []), food],
-    })
+    if (onSave({ ...customFoodList, [category]: next }) === false) return
     setNewFoodInputs(prev => ({ ...prev, [category]: '' }))
   }, [newFoodInputs, customFoodList, onSave])
 
@@ -77,9 +80,9 @@ export default function CustomMenuPopup(props: CustomMenuPopupProps) {
         {/* 标题栏 */}
         <View className='custom-menu-header'>
           <Text className='custom-menu-title'>我的菜单</Text>
-          <View className='custom-menu-close' onClick={onClose}>
+          <Button className='custom-menu-close' aria-label='关闭我的菜单' onClick={onClose}>
             <Text className='custom-menu-close-text'>✕</Text>
-          </View>
+          </Button>
         </View>
 
         <ScrollView scrollY className='custom-menu-body'>
@@ -95,8 +98,11 @@ export default function CustomMenuPopup(props: CustomMenuPopupProps) {
               <View className='custom-cat-header'>
                 <View className='custom-cat-info'>
                   <Text className='custom-cat-name'>{catName}</Text>
-                  <Text className='custom-cat-count'>{foods.length}个食物</Text>
+                  <Text className='custom-cat-count'>{foods.length} 道</Text>
                 </View>
+                {foods.length > 0 && onChoose && (
+                  <Button className='custom-cat-use' aria-label={`选用${catName}`} onClick={() => onChoose(catName)}>选用</Button>
+                )}
                 <View className='custom-cat-delete' onClick={() => handleDeleteCategory(catName)}>
                   <Text className='custom-cat-delete-text'>删除</Text>
                 </View>
@@ -116,7 +122,8 @@ export default function CustomMenuPopup(props: CustomMenuPopupProps) {
               <View className='custom-add-food'>
                 <Input
                   className='custom-add-food-input'
-                  placeholder='添加食物...'
+                  placeholder='菜名用逗号、顿号或分号分隔'
+                  maxlength={2000}
                   value={newFoodInputs[catName] || ''}
                   onInput={(e) => setNewFoodInputs(prev => ({ ...prev, [catName]: e.detail.value }))}
                   onConfirm={() => handleAddFood(catName)}
@@ -134,6 +141,7 @@ export default function CustomMenuPopup(props: CustomMenuPopupProps) {
               <Input
                 className='custom-new-cat-input'
                 placeholder='输入分类名...'
+                maxlength={16}
                 value={newCategoryName}
                 onInput={(e) => setNewCategoryName(e.detail.value)}
                 onConfirm={handleAddCategory}

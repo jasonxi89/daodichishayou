@@ -1,7 +1,7 @@
-import { View, Text, ScrollView, Input, Canvas, Button } from '@tarojs/components'
+import { View, Text, ScrollView, Canvas, Button } from '@tarojs/components'
 import Taro, { useShareAppMessage, useShareTimeline } from '@tarojs/taro'
-import { useState, useCallback, useRef, useEffect } from 'react'
-import { findLocalRecipesByIngredients } from '../../data/recipes'
+import { useState, useCallback, useRef, useEffect, useMemo } from 'react'
+import { findLocalRecipesByIngredients, getLocalRecipe } from '../../data/recipes'
 import {
   fetchDishStepsStreaming,
   fetchQuickRecommendations,
@@ -10,27 +10,69 @@ import {
 import { getDateShort } from '../../utils/dateLabel'
 import DishCard, { type DisplayDish } from './DishCard'
 import RecommendationLoading from './RecommendationLoading'
-import { CATEGORIES, COMMON_INGREDIENTS, LOADING_MESSAGES, PREFERENCES,
-  makePrefetchKey, makeQuickPayload } from './recommendationConfig'
+import { LOADING_MESSAGES, makePrefetchKey, makeQuickPayload } from './recommendationConfig'
+import PantryEditor, { usePantry } from './PantryEditor'
+import ShoppingList, { ShoppingButton, useShoppingList } from '../../components/ShoppingList'
 import { drawShareCard } from './shareCard'
+import { useCatalog, lookupAvailable, isMuted } from '../../services/kitchen'
+import { allowed, useTaste } from '../../utils/taste'
+import cover from '../../assets/meal-cover.png'
 import './ingredient.scss'
 
 export { COMMON_INGREDIENTS } from './recommendationConfig'
 
+function distinctDishes(dishes: QuickRecommendResponse['dishes'], existing: string[] = []): DisplayDish[] {
+  const names = new Set(existing)
+  const additions: DisplayDish[] = []
+  for (const dish of dishes) {
+    const name = dish?.name?.trim()
+    if (!name || names.has(name)) continue
+    names.add(name)
+    const item: DisplayDish = { ...dish, name }
+    item.detailStatus = item.steps?.length && item.ingredients?.length ? 'complete' : 'idle'
+    additions.push(item)
+  }
+  return additions
+}
+
 export default function Ingredient() {
-  const [selected, setSelected] = useState<string[]>([])
-  const [activeCategory, setActiveCategory] = useState('蔬菜')
-  const [inputValue, setInputValue] = useState('')
-  const [preference, setPreference] = useState('不限')
+  const { taste } = useTaste()
+  const pantry = usePantry()
+  const list = useShoppingList()
+  const { selected, preference, allowExtra, remember } = pantry
+  const [requested, setRequested] = useState(false)
+  const [anchor, setAnchor] = useState('')
+  const [moreState, setMoreState] = useState<'idle' | 'end' | 'error'>('idle')
   const [loading, setLoading] = useState(false)
   const [loadingMessageIndex, setLoadingMessageIndex] = useState(0)
   const [dishes, setDishes] = useState<DisplayDish[]>([])
   const [expandedIndex, setExpandedIndex] = useState<number | null>(null)
-  const [allowExtra, setAllowExtra] = useState(false)
   const [loadingMore, setLoadingMore] = useState(false)
-  const [loadingStepIndex, setLoadingStepIndex] = useState<number | null>(null)
-  const [usingLocalFallback, setUsingLocalFallback] = useState(false)
-  const shareImagePath = useRef('')
+  const [fallback, setFallback] = useState<'network' | 'empty' | null>(null)
+  const hasResults = dishes.length > 0 || !!fallback
+  const catalog = useCatalog()
+  const visibleRows=useMemo(() => {
+    const entries=new Map(catalog.items.map(item=>[item.id,item]))
+    return dishes.map(dish=>{
+      const local=getLocalRecipe(dish.name)
+      if(isMuted(dish.name,catalog))return null
+      const remote=dish.recipe_id ?? dish.id
+      const entry=remote?entries.get(remote):undefined
+      if(remote && lookupAvailable() && (!entry || entry.name!==dish.name))return null
+      let current=dish
+      if(entry && dish.revision!=null && entry.revision!==dish.revision){
+        if(!local || local.id!==remote)return null
+        current={...dish,...local,recipe_id:local.id,known_ingredients:local.ingredients,detailStatus:'complete'}
+      }else if(!remote && dish.source==='builtin' && local?.id){
+        current={...dish,...local, recipe_id:local.id,known_ingredients:local.ingredients,detailStatus:'complete'}
+      }
+      const materials=[...(current.ingredients || []),...(current.known_ingredients || []),...(local?.ingredients || []),...(entry?.main || [])]
+      return allowed(taste,current.name,materials) ? current : null
+    })
+  },[dishes,taste,catalog])
+  const visibleDishes = useMemo(() => visibleRows.filter((d):d is DisplayDish=>!!d), [visibleRows])
+  const hidden = dishes.length - visibleDishes.length
+  const shareImage = useRef({ key: '', path: '' })
   const prefetchRef = useRef<{
     key: string
     promise: Promise<QuickRecommendResponse | null>
@@ -65,10 +107,11 @@ export default function Ingredient() {
     activeDetailRequestsRef.current.clear()
     setLoading(false)
     setLoadingMore(false)
-    setLoadingStepIndex(null)
     setExpandedIndex(null)
     setDishes([])
-    setUsingLocalFallback(false)
+    setFallback(null)
+    setMoreState('idle')
+    setAnchor('')
   }, [currentCriteriaKey])
 
   useEffect(() => {
@@ -94,17 +137,29 @@ export default function Ingredient() {
         prefetchTimerRef.current = null
       }
     }
-  }, [selected, preference, allowExtra])
+  }, [selected, preference, allowExtra, catalog])
 
-  // 当菜品结果变化时，绘制分享卡片
   useEffect(() => {
-    if (dishes.length === 0) {
-      shareImagePath.current = ''
-      return
-    }
+    if (hasResults) setAnchor('pantry-results')
+  }, [hasResults])
+
+  useEffect(()=>{
+    if(!anchor)return
+    const clear=setTimeout(()=>setAnchor(''),200)
+    return ()=>clearTimeout(clear)
+  },[anchor])
+
+  // Step deltas update frequently. Only redraw when the visible card data changes.
+  useEffect(() => {
+    const key = JSON.stringify([selected, visibleDishes.slice(0, 4).map(dish => [dish.name, dish.cook_time])])
+    if (key === shareImage.current.key) return
+    // A delayed canvas callback can only write to its own card.
+    const image = { key, path: '' }
+    shareImage.current = image
+    if (!visibleDishes.length) return
     const query = Taro.createSelectorQuery()
     query.select('#shareCanvas').fields({ node: true, size: true }).exec((res) => {
-      if (!res[0]?.node) return
+      if (image !== shareImage.current || !res[0]?.node) return
       const canvas = res[0].node
       const ctx = canvas.getContext('2d') as CanvasRenderingContext2D
       const dpr = Taro.getSystemInfoSync().pixelRatio || 2
@@ -114,7 +169,7 @@ export default function Ingredient() {
       ctx.scale(dpr, dpr)
 
       drawShareCard(ctx, {
-        dishes,
+        dishes: visibleDishes,
         ingredients: selected,
         dateLabel: getDateShort(),
         width: W,
@@ -128,48 +183,22 @@ export default function Ingredient() {
         height: H * dpr,
         destWidth: W * dpr,
         destHeight: H * dpr,
-        success: (r) => { shareImagePath.current = r.tempFilePath },
-        fail: () => { shareImagePath.current = '' },
+        success: (r) => { image.path = r.tempFilePath },
+        fail: () => { image.path = '' },
       })
     })
-  }, [dishes, selected])
+  }, [visibleDishes, selected])
 
-  useShareAppMessage(() => {
-    const foodNames = dishes.length > 0 ? dishes.map(d => d.name).join('、') : ''
-    const ingredientText = selected.length > 0 ? selected.join('、') : ''
-    const result: any = {
-      title: foodNames ? `用${ingredientText}做了：${foodNames}` : '有材料不知道做什么？到底吃啥哟，专业智能推荐！',
-      path: '/pages/ingredient/ingredient',
+  const shareDetails = () => {
+    const names = visibleDishes.slice(0, 3).map(dish => dish.name).join('、')
+    const title = names ? `这几道菜你想吃哪道？${names}` : '冰箱里有啥？一起看看能做什么'
+    return {
+      title: Array.from(title).slice(0, 48).join(''),
+      imageUrl: shareImage.current.path || cover,
     }
-    if (shareImagePath.current) result.imageUrl = shareImagePath.current
-    return result
-  })
-
-  useShareTimeline(() => {
-    const foodNames = dishes.length > 0 ? dishes.map(d => d.name).join('、') : ''
-    const result: any = {
-      title: foodNames ? `御厨推荐：${foodNames}` : '有材料不知道做什么？到底吃啥哟，专业智能推荐！',
-    }
-    if (shareImagePath.current) result.imageUrl = shareImagePath.current
-    return result
-  })
-
-  const addIngredient = useCallback((name: string) => {
-    if (!name.trim()) return
-    setSelected(prev => prev.includes(name) ? prev.filter(s => s !== name) : [...prev, name])
-  }, [])
-
-  const removeIngredient = useCallback((name: string) => {
-    setSelected(prev => prev.filter(s => s !== name))
-  }, [])
-
-  const handleInputConfirm = useCallback(() => {
-    const val = inputValue.trim()
-    if (val && !selected.includes(val)) {
-      setSelected(prev => [...prev, val])
-    }
-    setInputValue('')
-  }, [inputValue, selected])
+  }
+  useShareAppMessage(() => ({ ...shareDetails(), path: '/pages/ingredient/ingredient' }))
+  useShareTimeline(shareDetails)
 
   const handleRecommend = useCallback(async () => {
     if (selected.length === 0) {
@@ -182,12 +211,16 @@ export default function Ingredient() {
     const requestId = recommendationRequestRef.current + 1
     recommendationRequestRef.current = requestId
     const criteriaKey = makePrefetchKey(selected, preference, allowExtra)
+    const localDishes = () => findLocalRecipesByIngredients(selected, 3, allowExtra, r=>allowed(taste,r.name,r.ingredients))
+      .map(dish => ({ ...dish, detailStatus: 'complete' as const }))
     resultGenerationRef.current += 1
     activeDetailRequestsRef.current.clear()
     setLoading(true)
     setDishes([])
     setExpandedIndex(null)
-    setUsingLocalFallback(false)
+    setFallback(null)
+    setMoreState('idle')
+    setAnchor('')
 
     try {
       if (prefetchTimerRef.current) {
@@ -207,38 +240,44 @@ export default function Ingredient() {
         requestId !== recommendationRequestRef.current
         || criteriaKey !== currentCriteriaKeyRef.current
       ) return
-      if (response.dishes.length === 0) {
-        throw new Error('Empty quick recommendation')
+      const results = distinctDishes(response.dishes)
+      if (results.length) {
+        setDishes(results)
+        return
       }
-      setDishes(response.dishes.map(dish => ({
-        ...dish,
-        detailStatus: 'idle' as const,
-      })))
+      setFallback('empty')
+      setDishes(localDishes())
     } catch {
       if (
         requestId !== recommendationRequestRef.current
         || criteriaKey !== currentCriteriaKeyRef.current
       ) return
-      setDishes(findLocalRecipesByIngredients(selected, 3).map(dish => ({
-        ...dish,
-        detailStatus: 'complete' as const,
-      })))
-      setUsingLocalFallback(true)
+      setFallback('network')
+      setDishes(localDishes())
     } finally {
       if (requestId === recommendationRequestRef.current) {
         setLoading(false)
       }
     }
-  }, [selected, preference, allowExtra])
+  }, [selected, preference, allowExtra,taste])
+
+  // Apply a pasted draft and the criteria reset before dispatching the request.
+  useEffect(() => {
+    if (!requested) return
+    setRequested(false)
+    if (selected.length) remember(selected)
+    void handleRecommend()
+  }, [requested, handleRecommend, selected, remember])
 
   const handleLoadMore = useCallback(async () => {
-    if (loadMoreInFlightRef.current || usingLocalFallback) return
+    if (loadMoreInFlightRef.current || fallback || moreState === 'end') return
     loadMoreInFlightRef.current = true
     const requestId = loadMoreRequestRef.current + 1
     loadMoreRequestRef.current = requestId
     const criteriaKey = currentCriteriaKeyRef.current
     const listGeneration = resultGenerationRef.current
     setLoadingMore(true)
+    setMoreState('idle')
     try {
       const response = await fetchQuickRecommendations(
         makeQuickPayload(
@@ -253,25 +292,21 @@ export default function Ingredient() {
         || criteriaKey !== currentCriteriaKeyRef.current
         || listGeneration !== resultGenerationRef.current
       ) return
-      setDishes(prev => {
-        const existingNames = new Set(prev.map(dish => dish.name))
-        const additions = response.dishes
-          .filter(dish => !existingNames.has(dish.name))
-          .map(dish => ({ ...dish, detailStatus: 'idle' as const }))
-        return [...prev, ...additions]
-      })
+      const additions = distinctDishes(response.dishes, dishes.map(dish => dish.name))
+      if (!additions.length || dishes.length + additions.length > 50) setMoreState('end')
+      setDishes(prev => [...prev, ...additions])
     } catch {
-      // Existing cards remain usable; load-more failure is intentionally silent.
+      if (requestId === loadMoreRequestRef.current && criteriaKey===currentCriteriaKeyRef.current && listGeneration===resultGenerationRef.current) setMoreState('error')
     } finally {
       if (requestId === loadMoreRequestRef.current) {
         loadMoreInFlightRef.current = false
         setLoadingMore(false)
       }
     }
-  }, [selected, preference, allowExtra, dishes, usingLocalFallback])
+  }, [selected, preference, allowExtra, dishes, fallback, moreState])
 
-  const toggleExpand = useCallback(async (index: number) => {
-    if (expandedIndex === index) {
+  const toggleExpand = useCallback(async (index: number, retry = false) => {
+    if (!retry && expandedIndex === index) {
       setExpandedIndex(null)
       return
     }
@@ -287,7 +322,6 @@ export default function Ingredient() {
     const requestId = detailRequestCounterRef.current + 1
     detailRequestCounterRef.current = requestId
     activeDetailRequestsRef.current.set(detailKey, requestId)
-    setLoadingStepIndex(index)
     setDishes(prev => prev.map((item, dishIndex) => (
       dishIndex === index
         ? { ...item, detailStatus: 'streaming' as const }
@@ -322,6 +356,7 @@ export default function Ingredient() {
         },
       )
       if (!ownsRequest()) return
+      if(fullDish.name.trim()!==dish.name.trim())throw new Error('菜名与做法不符')
       setDishes(prev => prev.map((item, dishIndex) => (
         dishIndex === index && item.name === dish.name
           ? { ...item, ...fullDish, detailStatus: 'complete' as const }
@@ -338,7 +373,6 @@ export default function Ingredient() {
     } finally {
       if (activeDetailRequestsRef.current.get(detailKey) === requestId) {
         activeDetailRequestsRef.current.delete(detailKey)
-        setLoadingStepIndex(current => current === index ? null : current)
       }
     }
   }, [dishes, expandedIndex, selected, preference, allowExtra])
@@ -347,148 +381,61 @@ export default function Ingredient() {
     <View className='ingredient paper-texture'>
       {/* 隐藏的分享卡片画布 */}
       <Canvas type='2d' id='shareCanvas' style={{ position: 'fixed', left: '-9999px', width: '500px', height: '400px' }} />
-      <ScrollView scrollY className='ingredient-scroll'>
-        {/* 已选食材 */}
-        {selected.length > 0 && (
-          <View className='section'>
-            <Text className='section-title'>已选食材</Text>
-            <View className='selected-tags'>
-              {selected.map(name => (
-                <View key={name} className='selected-tag'>
-                  <Text className='selected-tag-text'>{name}</Text>
-                  <Text className='selected-tag-x' onClick={() => removeIngredient(name)}>✕</Text>
+      <ScrollView scrollY className='ingredient-scroll' scrollIntoView={anchor}>
+        <PantryEditor pantry={pantry} />
+        {hasResults && (
+          <View className='results' id='pantry-results'>
+            <View className='section-head'>
+              <Text className='results-title'>{visibleDishes.length ? '为你推荐' : hidden ? '暂无可用推荐' : '本地暂无匹配'}</Text>
+              <Button className='pantry-link' onClick={() => setAnchor('pantry-form')}>改选食材</Button>
+            </View>
+            <Text className='results-summary'>{selected.join('、')} · {preference === '不限' ? '口味不限' : preference}</Text>
+            {fallback && (
+              <View className='local-notice'>
+                <View className='local-notice__body'>
+                  <Text>{fallback === 'network' ? '暂时连不上，已查本地菜谱' : '线上没找到，已查本地菜谱'}</Text>
+                  <Text className='local-notice__hint'>
+                    {visibleDishes.length ? '按主料匹配，未筛口味，调味料请另备' : '换几样主料，或重试在线推荐'}
+                  </Text>
                 </View>
-              ))}
-            </View>
-          </View>
-        )}
-
-        {/* 文字输入 */}
-        <View className='section'>
-          <Text className='section-title'>输入食材</Text>
-          <View className='input-row'>
-            <Input
-              className='ingredient-input'
-              placeholder='输入食材名，如：鸡蛋'
-              value={inputValue}
-              onInput={e => setInputValue(e.detail.value)}
-              onConfirm={handleInputConfirm}
-            />
-            <View className='input-add-btn' onClick={handleInputConfirm}>
-              <Text className='input-add-btn-text'>添加</Text>
-            </View>
-          </View>
-        </View>
-
-        {/* 常用食材分类 */}
-        <View className='section'>
-          <Text className='section-title'>常用食材</Text>
-          <ScrollView scrollX className='category-scroll'>
-            <View className='category-tabs'>
-              {CATEGORIES.map(cat => (
-                <Text
-                  key={cat}
-                  className={`category-tab ${activeCategory === cat ? 'active' : ''}`}
-                  onClick={() => setActiveCategory(cat)}
-                >
-                  {cat}
-                </Text>
-              ))}
-            </View>
-          </ScrollView>
-          <View className='ingredient-grid'>
-            {COMMON_INGREDIENTS[activeCategory].map(name => (
-              <View
-                key={name}
-                className={`ingredient-chip ${selected.includes(name) ? 'selected' : ''}`}
-                onClick={() => addIngredient(name)}
-              >
-                <Text className='ingredient-chip-text'>{name}</Text>
-              </View>
-            ))}
-          </View>
-        </View>
-
-        {/* 偏好选择 */}
-        <View className='section'>
-          <Text className='section-title'>口味偏好</Text>
-          <View className='pref-tags'>
-            {PREFERENCES.map(p => (
-              <Text
-                key={p}
-                className={`pref-tag ${preference === p ? 'active' : ''}`}
-                onClick={() => setPreference(p)}
-              >
-                {p}
-              </Text>
-            ))}
-          </View>
-        </View>
-
-        {/* 额外买菜开关 */}
-        <View className='toggle-section'>
-          <View className='toggle-row'>
-            <View className='toggle-label'>
-              <Text className='toggle-title'>允许额外买菜</Text>
-              <Text className='toggle-subtitle'>可推荐需额外购买1-2种食材的菜</Text>
-            </View>
-            <View className={`toggle-switch ${allowExtra ? 'active' : ''}`} onClick={() => setAllowExtra(prev => !prev)}>
-              <View className='toggle-knob' />
-            </View>
-          </View>
-        </View>
-
-        {/* 推荐按钮 / Loading 动画 */}
-        {loading ? (
-          <RecommendationLoading message={LOADING_MESSAGES[loadingMessageIndex]} />
-        ) : (
-          <View className='recommend-btn-wrapper'>
-            <View
-              className={`recommend-btn ${selected.length === 0 ? 'disabled' : ''}`}
-              onClick={handleRecommend}
-            >
-              <Text className='recommend-btn-text'>开做！</Text>
-            </View>
-          </View>
-        )}
-
-        {/* 结果展示 */}
-        {dishes.length > 0 && (
-          <View className='results'>
-            {usingLocalFallback && (
-              <View className='section'>
-                <Text className='dish-summary'>网络开小差，先看看这些经典搭配</Text>
-                <View className='load-more-btn' onClick={handleRecommend}>
-                  <Text className='load-more-btn-text'>重试</Text>
-                </View>
+                <Button className='pantry-link' onClick={handleRecommend}>重试</Button>
               </View>
             )}
-            <Text className='results-title'>为你推荐</Text>
-            {dishes.map((dish, index) => (
+            {hidden>0&&<Text className='club-note'>按可用状态和口味设置隐藏了 {hidden} 道菜。未列出的配料仍需确认。</Text>}
+            {visibleRows.map((dish, index) => !dish ? null : (
               <DishCard
-                key={`${resultGenerationRef.current}:${dish.name}:${index}`}
+                key={`${resultGenerationRef.current}:${dish.name}:${index}:${dish.revision ?? 0}`}
                 dish={dish}
                 expanded={expandedIndex === index}
                 onToggle={() => toggleExpand(index)}
-                loadingSteps={loadingStepIndex === index}
+                onRetry={() => toggleExpand(index, true)}
+                onAdd={list.add}
               />
             ))}
-            {!usingLocalFallback && (
-              <View className={`load-more-btn ${loadingMore ? 'loading' : ''}`} onClick={handleLoadMore}>
+            {!fallback && (
+              <Button className='load-more-btn' disabled={loadingMore || moreState === 'end'} onClick={handleLoadMore}>
                 <Text className='load-more-btn-text'>
-                  {loadingMore ? '加载中...' : '加载更多 ▼'}
+                  {loadingMore ? '加载中...' : moreState === 'end' ? '暂时没有更多了' : moreState === 'error' ? '加载失败，点此重试' : '加载更多 ▼'}
                 </Text>
-              </View>
+              </Button>
             )}
           </View>
         )}
-
       </ScrollView>
-
-      {/* 意见反馈悬浮按钮 */}
-      <Button className='feedback-fab' openType='feedback'>
-        <Text className='feedback-fab-text'>反馈</Text>
-      </Button>
+      <View className='pantry-dock'>
+        <ShoppingButton list={list} />
+        {loading ? (
+          <RecommendationLoading message={LOADING_MESSAGES[loadingMessageIndex]} />
+        ) : (
+          <Button
+            className={`recommend-btn ${!selected.length && !pantry.draft.trim() ? 'disabled' : ''}`}
+            onClick={() => { if (pantry.addDraft()) setRequested(true) }}
+          >
+            <Text className='recommend-btn-text'>{hasResults ? '重新推荐' : '开做！'}</Text>
+          </Button>
+        )}
+      </View>
+      <ShoppingList list={list} />
     </View>
   )
 }

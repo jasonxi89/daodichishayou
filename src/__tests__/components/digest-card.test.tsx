@@ -9,25 +9,29 @@ jest.mock('../../services/api', () => ({
 
 import { fetchDigest } from '../../services/api'
 import DigestCard from '../../components/DigestCard'
+import { DIGEST_CACHE_TTL } from '../../components/DigestCard/cache'
 
 const mockFetchDigest = fetchDigest as jest.Mock
 const mockGetStorageSync = taroMock.getStorageSync as jest.Mock
 const mockSetStorageSync = taroMock.setStorageSync as jest.Mock
 
-function getTodayKey(): string {
-  const now = new Date()
-  const month = String(now.getMonth() + 1).padStart(2, '0')
-  const day = String(now.getDate()).padStart(2, '0')
-  return `${now.getFullYear()}-${month}-${day}`
-}
+beforeEach(() => {
+  jest.useFakeTimers({ now: new Date('2026-10-26T23:00:00Z') })
+})
+
+afterEach(() => {
+  jest.clearAllTimers()
+  jest.useRealTimers()
+})
 
 const sampleDigest = {
   id: 1,
-  digest_date: '2026-07-04T00:00:00Z',
-  summary: '今天全网火锅热度飙升，天水麻辣烫持续走红，适合约朋友聚餐',
+  digest_date: '2026-10-27T00:00:00',
+  summary: '近48小时采集的美食热度中，火锅（95）排在前列',
   top_foods: ['火锅', '麻辣烫', '小龙虾'],
   recommendation: '来一顿热气腾腾的火锅吧',
-  updated_at: '2026-07-04T08:00:00Z',
+  updated_at: '2026-10-26T23:00:00Z',
+  valid_until: '2026-10-27T16:00:00',
 }
 
 function deferred<T>() {
@@ -106,7 +110,7 @@ describe('DigestCard – 加载骨架', () => {
   })
 
   it('never shows the skeleton on the first render when today cache is available', () => {
-    mockGetStorageSync.mockReturnValue({ date: getTodayKey(), digest: sampleDigest })
+    mockGetStorageSync.mockReturnValue({ fetchedAt: Date.now(), digest: sampleDigest })
 
     const { container } = render(<DigestCard />)
 
@@ -141,14 +145,14 @@ describe('DigestCard – 有数据时渲染', () => {
 
     await waitFor(() => {
       expect(mockSetStorageSync).toHaveBeenCalledWith(
-        'digestCache',
-        expect.objectContaining({ date: getTodayKey(), digest: sampleDigest })
+        'digestCache:v2',
+        expect.objectContaining({ fetchedAt: Date.now(), digest: sampleDigest })
       )
     })
   })
 
-  it('uses same-day cache without calling the API again', async () => {
-    mockGetStorageSync.mockReturnValue({ date: getTodayKey(), digest: sampleDigest })
+  it('uses an unexpired short-lived cache without calling the API again', async () => {
+    mockGetStorageSync.mockReturnValue({ fetchedAt: Date.now(), digest: sampleDigest })
 
     render(<DigestCard />)
 
@@ -159,7 +163,7 @@ describe('DigestCard – 有数据时渲染', () => {
   })
 
   it('ignores stale cache from a previous day and re-fetches', async () => {
-    mockGetStorageSync.mockReturnValue({ date: '2020-01-01', digest: sampleDigest })
+    mockGetStorageSync.mockReturnValue({ fetchedAt: Date.now(), digest: { ...sampleDigest, digest_date: '2020-01-01T00:00:00' } })
     mockFetchDigest.mockResolvedValueOnce(sampleDigest)
 
     render(<DigestCard />)
@@ -228,5 +232,121 @@ describe('DigestCard – 无数据/失败时整个不渲染', () => {
     mockFetchDigest.mockReturnValueOnce(new Promise(() => {}))
 
     expect(() => render(<DigestCard />)).not.toThrow()
+  })
+})
+
+describe('DigestCard – 快报过期与请求生命周期', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+    mockGetStorageSync.mockReturnValue({})
+    mockFetchDigest.mockResolvedValue(null)
+  })
+
+  it.each([
+    { ...sampleDigest, digest_date: '2026-10-26T00:00:00' },
+    { ...sampleDigest, valid_until: undefined },
+    { ...sampleDigest, valid_until: '2026-10-26T22:59:59Z' },
+  ])('does not display or cache an old/unverified API digest', async (digest) => {
+    mockFetchDigest.mockResolvedValueOnce(digest)
+    const { container } = render(<DigestCard />)
+    await act(async () => { await Promise.resolve() })
+    expect(container).toBeEmptyDOMElement()
+    expect(mockSetStorageSync).not.toHaveBeenCalled()
+  })
+
+  it('expires a mounted cache after 15 minutes and hides it while refreshing', async () => {
+    mockGetStorageSync.mockReturnValue({ fetchedAt: Date.now(), digest: sampleDigest })
+    const pending = deferred<typeof sampleDigest | null>()
+    mockFetchDigest.mockReturnValueOnce(pending.promise)
+    render(<DigestCard />)
+    expect(screen.getByText(sampleDigest.summary)).toBeInTheDocument()
+    await act(async () => { await jest.advanceTimersByTimeAsync(DIGEST_CACHE_TTL) })
+    expect(screen.queryByText(sampleDigest.summary)).not.toBeInTheDocument()
+    expect(mockFetchDigest).toHaveBeenCalledTimes(1)
+    await act(async () => { pending.resolve({ ...sampleDigest, summary: '新一轮有效快报' }) })
+    expect(screen.getByText('新一轮有效快报')).toBeInTheDocument()
+  })
+
+  it('hides yesterday content at China midnight even while the page stays mounted', async () => {
+    jest.setSystemTime(new Date('2026-10-27T15:59:59Z'))
+    mockGetStorageSync.mockReturnValue({ fetchedAt: Date.now(), digest: sampleDigest })
+    mockFetchDigest.mockResolvedValueOnce(sampleDigest)
+    const { container } = render(<DigestCard />)
+    expect(screen.getByText(sampleDigest.summary)).toBeInTheDocument()
+    await act(async () => { await jest.advanceTimersByTimeAsync(1000) })
+    expect(container).toBeEmptyDOMElement()
+    expect(mockFetchDigest).toHaveBeenCalledTimes(1)
+    expect(mockSetStorageSync).not.toHaveBeenCalled()
+  })
+
+  it('does not cache a request that completes after unmount', async () => {
+    const pending = deferred<typeof sampleDigest | null>()
+    mockFetchDigest.mockReturnValueOnce(pending.promise)
+    const { unmount } = render(<DigestCard />)
+    unmount()
+    await act(async () => { pending.resolve(sampleDigest) })
+    expect(mockSetStorageSync).not.toHaveBeenCalled()
+    await act(async () => { await jest.advanceTimersByTimeAsync(DIGEST_CACHE_TTL * 2) })
+    expect(mockFetchDigest).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not extend validity when a digest expires during cache storage', async () => {
+    const instant = Date.now()
+    mockFetchDigest.mockResolvedValueOnce({ ...sampleDigest, valid_until: new Date(instant + 1).toISOString() })
+    mockSetStorageSync.mockImplementationOnce(() => { jest.setSystemTime(instant + 2) })
+    const { container } = render(<DigestCard />)
+    await act(async () => { await Promise.resolve() })
+    await act(async () => { await jest.advanceTimersByTimeAsync(1) })
+    expect(container).toBeEmptyDOMElement()
+    expect(mockFetchDigest).toHaveBeenCalledTimes(2)
+  })
+
+  it('keeps a valid fetched digest visible when storage is unavailable', async () => {
+    mockGetStorageSync.mockImplementationOnce(() => { throw new Error('storage unavailable') })
+    mockSetStorageSync.mockImplementationOnce(() => { throw new Error('storage full') })
+    mockFetchDigest.mockResolvedValueOnce(sampleDigest)
+    render(<DigestCard />)
+    await act(async () => { await Promise.resolve() })
+    expect(screen.getByText(sampleDigest.summary)).toBeInTheDocument()
+  })
+
+  it('hides a previous-day digest on foreground even when sleep did not advance timers', async () => {
+    mockGetStorageSync.mockReturnValue({ fetchedAt: Date.now(), digest: sampleDigest })
+    const { container } = render(<DigestCard />)
+    jest.setSystemTime(new Date('2026-10-27T16:00:01Z'))
+    await act(async () => {
+      (taroMock.onAppShow as jest.Mock).mock.calls[0][0]()
+      await Promise.resolve()
+    })
+    expect(container).toBeEmptyDOMElement()
+    expect(mockFetchDigest).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not fork a pending request on repeated foreground events and unsubscribes', async () => {
+    const pending = deferred<typeof sampleDigest | null>()
+    mockFetchDigest.mockReturnValueOnce(pending.promise)
+    const { unmount } = render(<DigestCard />)
+    const listener = (taroMock.onAppShow as jest.Mock).mock.calls[0][0]
+    await act(async () => { listener(); listener() })
+    expect(mockFetchDigest).toHaveBeenCalledTimes(1)
+    await act(async () => { pending.resolve(sampleDigest) })
+    await act(async () => { listener(); listener() })
+    expect(mockFetchDigest).toHaveBeenCalledTimes(1)
+    unmount()
+    expect(taroMock.offAppShow).toHaveBeenCalledWith(listener)
+    await act(async () => { listener() })
+    expect(mockFetchDigest).toHaveBeenCalledTimes(1)
+  })
+
+  it('retries an empty digest on foreground once its previous request has finished', async () => {
+    render(<DigestCard />)
+    await act(async () => { await Promise.resolve() })
+    mockFetchDigest.mockResolvedValueOnce(sampleDigest)
+    await act(async () => {
+      (taroMock.onAppShow as jest.Mock).mock.calls[0][0]()
+      await Promise.resolve()
+    })
+    expect(screen.getByText(sampleDigest.summary)).toBeInTheDocument()
+    expect(mockFetchDigest).toHaveBeenCalledTimes(2)
   })
 })

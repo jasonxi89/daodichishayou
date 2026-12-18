@@ -2,6 +2,13 @@ import React from 'react'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import * as taroMock from '@tarojs/taro'
 
+// Keep the timed home interactions independent of the digest request.
+// The real card is exercised by digest-card and personal-menu.
+jest.mock('../../components/DigestCard', () => ({
+  __esModule: true,
+  default: ({ fallback }: { fallback: React.ReactNode }) => fallback,
+}))
+
 jest.mock('../../data/recipes', () => ({
   __esModule: true,
   getLocalRecipe: jest.fn().mockReturnValue(null),
@@ -45,9 +52,9 @@ describe('Index hybrid-theme layout', () => {
     render(<IndexPage />)
 
     expect(screen.getByText('到底吃啥哟')).toHaveClass('custom-navigation__title')
-    expect(screen.getByText('今日一问')).toBeInTheDocument()
-    expect(screen.getByText('今晚食何')).toBeInTheDocument()
-    expect(screen.getByText('三十道候选 · 把纠结交给大厨')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '最近吃过' })).toBeInTheDocument()
+    expect(screen.getByText(/^(早饭|午饭|晚饭|点心|夜宵)吃啥$/)).toBeInTheDocument()
+    expect(screen.getByLabelText('候选菜单，30 道可选')).toHaveTextContent('随便')
     expect(screen.getByText(/月.+ · .+时分/)).toBeInTheDocument()
     expect(screen.getByText('第 4 次帮你定夺')).toBeInTheDocument()
   })
@@ -56,8 +63,8 @@ describe('Index hybrid-theme layout', () => {
     const IndexPage = loadIndexPage()
     render(<IndexPage />)
 
-    expect(screen.getByText('菜单 · 择一挂')).toBeInTheDocument()
-    expect(screen.getByText('MENU')).toBeInTheDocument()
+    expect(screen.getByText('挑个口味')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '反馈' })).toBeInTheDocument()
     expect(screen.getByText('壹')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '为我定夺' })).toBeInTheDocument()
   })
@@ -70,11 +77,14 @@ describe('Index hybrid-theme layout', () => {
     expect(screen.getByText('为我定夺')).toHaveClass('decree-btn__label')
   })
 
-  it('keeps the home screen locked to one screen', () => {
+  it('keeps controls outside the scrollable menu on short screens', () => {
     const IndexPage = loadIndexPage()
     render(<IndexPage />)
 
-    expect(document.querySelector('.index')).toHaveClass('index--single-screen')
+    const scroll = document.querySelector('.home-scroll')
+    expect(scroll).toHaveAttribute('scroll-y')
+    expect(scroll).toContainElement(screen.getByText('挑个口味'))
+    expect(scroll).not.toContainElement(screen.getByRole('button', { name: '为我定夺' }))
   })
 
   it('increments the draw count once the ceremony completes', () => {

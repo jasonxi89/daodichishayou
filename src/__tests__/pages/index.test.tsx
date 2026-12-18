@@ -3,6 +3,13 @@ import { render, screen, fireEvent, act, waitFor } from '@testing-library/react'
 import * as taroMock from '@tarojs/taro'
 
 // ─── Mock recipe functions ────────────────────────────────────────────────────
+// Keep the timed home interactions independent of the digest request.
+// The real card is exercised by digest-card and personal-menu.
+jest.mock('../../components/DigestCard', () => ({
+  __esModule: true,
+  default: ({ fallback }: { fallback: React.ReactNode }) => fallback,
+}))
+
 jest.mock('../../data/recipes', () => ({
   __esModule: true,
   getLocalRecipe: jest.fn().mockReturnValue(null),
@@ -55,10 +62,10 @@ describe('Index page – initial render', () => {
     expect(() => render(<IndexPage />)).not.toThrow()
   })
 
-  it('shows the initial hero prompt 今晚食何', () => {
+  it('shows a meal-specific question', () => {
     const IndexPage = loadIndexPage()
     render(<IndexPage />)
-    expect(screen.getByText('今晚食何')).toBeInTheDocument()
+    expect(screen.getByText(/^(早饭|午饭|晚饭|点心|夜宵)吃啥$/)).toBeInTheDocument()
   })
 
   it('renders the 为我定夺 button', () => {
@@ -89,7 +96,7 @@ describe('Index page – initial render', () => {
     const IndexPage = loadIndexPage()
     render(<IndexPage />)
     expect(screen.getByText('壹')).toBeInTheDocument()
-    expect(screen.getByText('份数')).toBeInTheDocument()
+    expect(screen.getByText('道数')).toBeInTheDocument()
   })
 
   it('does not render 分享美食 or 查看菜谱 buttons before selection', () => {
@@ -116,7 +123,7 @@ describe('Index page – count selector', () => {
     const IndexPage = loadIndexPage()
     render(<IndexPage />)
 
-    fireEvent.click(screen.getByRole('button', { name: '增加份数' }))
+    fireEvent.click(screen.getByRole('button', { name: '增加道数' }))
 
     expect(screen.getByText('贰')).toBeInTheDocument()
   })
@@ -125,10 +132,10 @@ describe('Index page – count selector', () => {
     const IndexPage = loadIndexPage()
     render(<IndexPage />)
 
-    fireEvent.click(screen.getByRole('button', { name: '增加份数' }))
+    fireEvent.click(screen.getByRole('button', { name: '增加道数' }))
     expect(screen.getByText('贰')).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: '减少份数' }))
+    fireEvent.click(screen.getByRole('button', { name: '减少道数' }))
     expect(screen.getByText('壹')).toBeInTheDocument()
   })
 
@@ -136,7 +143,7 @@ describe('Index page – count selector', () => {
     const IndexPage = loadIndexPage()
     render(<IndexPage />)
 
-    const minusBtn = screen.getByRole('button', { name: '减少份数' })
+    const minusBtn = screen.getByRole('button', { name: '减少道数' })
     fireEvent.click(minusBtn)
     fireEvent.click(minusBtn)
 
@@ -148,11 +155,11 @@ describe('Index page – count selector', () => {
     render(<IndexPage />)
 
     for (let i = 0; i < 15; i++) {
-      fireEvent.click(screen.getByRole('button', { name: '增加份数' }))
+      fireEvent.click(screen.getByRole('button', { name: '增加道数' }))
     }
 
     expect(screen.getByText('拾')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: '增加份数' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: '增加道数' })).toBeDisabled()
   })
 })
 
@@ -393,8 +400,8 @@ describe('Index page – draw ceremony entry', () => {
     const IndexPage = loadIndexPage()
     render(<IndexPage />)
 
-    fireEvent.click(screen.getByRole('button', { name: '增加份数' }))
-    fireEvent.click(screen.getByRole('button', { name: '增加份数' }))
+    fireEvent.click(screen.getByRole('button', { name: '增加道数' }))
+    fireEvent.click(screen.getByRole('button', { name: '增加道数' }))
     fireEvent.click(screen.getByRole('button', { name: '为我定夺' }))
 
     await act(async () => {
@@ -417,24 +424,26 @@ describe('Index page – storage integration', () => {
     mockUseLoad.mockImplementationOnce((cb: () => void) => cb())
   })
 
-  it('calls getStorageSync with customFoodList and aiCategoryCache keys on mount', () => {
+  it('calls getStorageSync with customFoodList and aiCategoryCache keys on mount', async () => {
     mockGetStorageSync.mockReturnValue({})
     const IndexPage = loadIndexPage()
-    render(<IndexPage />)
+    await act(async () => { render(<IndexPage />) })
     expect(mockGetStorageSync).toHaveBeenCalledWith('customFoodList')
     expect(mockGetStorageSync).toHaveBeenCalledWith('aiCategoryCache')
   })
 
-  it('ignores non-object storage values gracefully', () => {
+  it('ignores non-object storage values gracefully', async () => {
     mockGetStorageSync.mockReturnValue(null)
     const IndexPage = loadIndexPage()
-    expect(() => render(<IndexPage />)).not.toThrow()
+    await act(async () => { render(<IndexPage />) })
+    expect(screen.getByLabelText('为我定夺')).toBeEnabled()
   })
 
-  it('ignores string storage values gracefully', () => {
+  it('ignores string storage values gracefully', async () => {
     mockGetStorageSync.mockReturnValue('not-an-object')
     const IndexPage = loadIndexPage()
-    expect(() => render(<IndexPage />)).not.toThrow()
+    await act(async () => { render(<IndexPage />) })
+    expect(screen.getByLabelText('为我定夺')).toBeEnabled()
   })
 })
 
