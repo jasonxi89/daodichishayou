@@ -59,7 +59,7 @@ describe('常吃的店', () => {
     first.unmount()
     render(<Places />)
     expect(screen.getByText('楼下的面馆')).toBeInTheDocument()
-    expect(screen.queryByText('按距离排序')).not.toBeInTheDocument()
+    expect(screen.queryByText('选起点看距离')).not.toBeInTheDocument()
     click('≤ 20')
     expect(button('待确认')).toBeDisabled()
     click('恢复候选，保留口味偏好')
@@ -106,13 +106,13 @@ describe('常吃的店', () => {
     chooseLocation.mockImplementationOnce(({ success }) =>
       success({ name: '小馆', address: '门口', latitude: 30, longitude: 120 })
     )
-    getLocation.mockImplementationOnce(({ success }) => success({ latitude: 30.001, longitude: 120 }))
+    chooseLocation.mockImplementationOnce(({ success }) => success({ latitude: 30.001, longitude: 120 }))
     render(<Places />)
     click('＋ 记一家')
     click('＋ 从微信地图标记位置（可选）')
     click('保存店铺')
     expect(getLocation).not.toHaveBeenCalled()
-    click('按距离排序')
+    click('选起点看距离')
     expect(screen.getByText(/直线 111 米/)).toBeInTheDocument()
     expect(places()[0]).toMatchObject({ lat: 30, lng: 120 })
     click('编辑')
@@ -195,7 +195,7 @@ describe('一起定和家庭点菜单', () => {
     }
     cache.set('invitationFoods', result.foods)
     reply(result)
-    reply({ kind: 'duo', foods: result.foods, closed: false })
+    // The create response already includes the first room state.
     render(<Together />)
     click('不吃面条')
     click('生成微信邀请')
@@ -333,10 +333,23 @@ test('one permitted photo returns only the ingredients the user keeps', async ()
   await catalog(true)
   media.mockResolvedValueOnce({ tempFiles: [{ tempFilePath: 'local' }] })
   mockDialog.mockResolvedValueOnce({ confirm: true })
-  const compress = Taro.compressImage as jest.Mock
-  const file = Taro.getFileSystemManager as jest.Mock
-  compress.mockResolvedValueOnce({ tempFilePath: 'compressed' })
-  file.mockReturnValueOnce({ readFileSync: () => '/9j/dGVzdP/Z' })
+  const image = {
+    width: 2200,
+    height: 1100,
+    onload: () => undefined,
+    set src(value: string) {
+      if (value) this.onload()
+    },
+  }
+  const canvas = { createImage: () => image, getContext: () => ({ fillRect: jest.fn(), drawImage: jest.fn() }) }
+  ;(Taro.createSelectorQuery as jest.Mock).mockReturnValueOnce({
+    select: () => ({ fields: () => ({ exec: (cb) => cb([{ node: canvas }]) }) }),
+  })
+  ;(Taro.canvasToTempFilePath as jest.Mock).mockResolvedValueOnce({ tempFilePath: 'output.jpg' })
+  ;(Taro.getFileSystemManager as jest.Mock).mockReturnValueOnce({
+    getFileInfo: ({ success }) => success({ size: 24999 }),
+    readFile: ({ success }) => success({ data: '/9j/dGVzdP/Z' }),
+  })
   reply({ ingredients: ['番茄', '鸡蛋', '番茄'] })
   const add = jest.fn().mockReturnValue(true)
   render(<PhotoPicker onAdd={add} />)
@@ -344,6 +357,9 @@ test('one permitted photo returns only the ingredients the user keeps', async ()
   await screen.findByText('请核对食材')
   expect(media).toHaveBeenCalledWith(expect.objectContaining({ count: 1 }))
   expect(request.mock.calls[0][0].data).toEqual({ jpeg: '/9j/dGVzdP/Z' })
+  expect(Taro.canvasToTempFilePath).toHaveBeenCalledWith(
+    expect.objectContaining({ fileType: 'jpg', width: 1024, height: 512 })
+  )
   expect(add).not.toHaveBeenCalled()
   click('鸡蛋')
   click('加入选中的 1 种')

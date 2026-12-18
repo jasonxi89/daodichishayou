@@ -1,4 +1,4 @@
-import { cookingRecipes, getLocalRecipe, hasIngredient, type LocalRecipe, type Recipe } from '../data/recipes'
+import { cookingRecipes, hasIngredient, type LocalRecipe, type Recipe } from '../data/recipes'
 import { classifyProtein } from './foodMeta'
 import { allowed, weight, type Taste } from './taste'
 import { readLocal, uniqueNames, writeLocal } from './localData'
@@ -78,19 +78,21 @@ export function tableOptions(c: Conditions): Table[] {
 }
 
 export function shoppingIngredients(dishes: Recipe[], people: number): string[] {
+  if (!Number.isFinite(people) || people <= 0) return []
   const quantities = new Map<string, { name: string; total: number; unit: string }>()
   const separate: string[] = []
   for (const dish of dishes) {
     for (const item of dish.ingredients) {
       const parts =
         /^(.+?)\s+(\d+(?:\.\d+)?)\s*(克|g|千克|毫升|ml|个|根|片|勺|小勺|张|碗|包|袋|瓣|斤|两|只|杯|块|份|条|把|颗)$/.exec(
-          item
+          item.trim()
         )
-      if (!parts || !dish.servings) {
+      if (!parts || !dish.servings || dish.servings < 0 || !Number.isFinite(dish.servings)) {
         separate.push(`${dish.name} · ${item}`)
         continue
       }
-      const [, name, value, unit] = parts
+      const [, name, value, rawUnit] = parts
+      const unit = rawUnit === 'g' ? '克' : rawUnit === 'ml' ? '毫升' : rawUnit
       const key = JSON.stringify([name, unit])
       const row = quantities.get(key) ?? { name, unit, total: 0 }
       row.total += (Number(value) * people) / dish.servings
@@ -100,7 +102,7 @@ export function shoppingIngredients(dishes: Recipe[], people: number): string[] 
   return [...quantities.values()]
     .map(({ name, total, unit }) => {
       const amount = ['个', '根', '张', '袋', '包', '只', '颗', '条'].includes(unit)
-        ? Math.ceil(total)
+        ? Math.ceil(total - Number.EPSILON * Math.max(1, total) * dishes.length)
         : Number(total.toFixed(2))
       return `${name} ${amount}${unit}`
     })
@@ -149,7 +151,7 @@ export function readPlan() {
             v.people <= 240 &&
             Array.isArray(v.names) &&
             v.names.length > 0 &&
-            v.names.every((n: string) => typeof n === 'string' && getLocalRecipe(n)?.servings)
+            v.names.every((n: string) => typeof n === 'string' && !!n.trim())
         )
     : []
 }

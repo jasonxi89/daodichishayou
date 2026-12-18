@@ -24,8 +24,8 @@ export function useShoppingList() {
     Taro.eventCenter.trigger(LIST_CHANGED, next)
     return true
   }
-  const add = (name: string, ingredients: string[]) => {
-    const next = addShoppingGroup(groups, name, ingredients)
+  const add = (name: string, ingredients: string[], replace = false) => {
+    const next = addShoppingGroup(groups, name, ingredients, replace)
     if (next === groups || save(next)) setVisible(true)
   }
   const remaining = groups.reduce((sum, group) => sum + group.items.filter(item => !item.checked).length, 0)

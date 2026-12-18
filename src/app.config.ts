@@ -2,9 +2,9 @@ export default defineAppConfig({
   lazyCodeLoading: 'requiredComponents',
   darkmode: false,
   permission: {
-    'scope.userLocation': { desc: '仅用于标记自己常去的店、查看距离和打开地图' },
+    'scope.userLocation': { desc: '仅当手动在微信地图上选择店铺位置或距离排序起点时使用' },
   },
-  requiredPrivateInfos: ['chooseLocation', 'getLocation'],
+  requiredPrivateInfos: ['chooseLocation'],
   pages: [
     'pages/index/index',
     'pages/ingredient/ingredient',

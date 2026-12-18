@@ -1,6 +1,6 @@
 import { Button, Text, View } from '@tarojs/components'
 import { useState } from 'react'
-import { call, message } from '../../services/kitchen'
+import { call, lookupAvailable, message, useCatalog } from '../../services/kitchen'
 import { useTaste } from '../../utils/taste'
 import './index.scss'
 
@@ -12,7 +12,20 @@ const signals = [
   ['unsafe', '有安全疑问'],
 ]
 
-export default function RecipeFeedback({ name, id }: { name: string; id?: number }) {
+export default function RecipeFeedback({
+  name,
+  id,
+  revision,
+}: {
+  name: string
+  id?: number
+  revision?: number
+}) {
+  const catalog = useCatalog()
+  const item =
+    !id && id !== 0 ? catalog.items.find((r) => r.name === name && r.builtin_key === name) : undefined
+  const recipeId = id ?? item?.id ?? 0
+  const version = revision ?? item?.revision
   const [sent, setSent] = useState('')
   const [busy, setBusy] = useState(false)
   const { taste, toggle } = useTaste()
@@ -21,7 +34,12 @@ export default function RecipeFeedback({ name, id }: { name: string; id?: number
     if (busy || sent) return
     setBusy(true)
     try {
-      const r = await call<{ ok: boolean }>('library/feedback', { kind, name, recipe_id: id || 0 })
+      const r = await call<{ ok: boolean }>('library/feedback', {
+        kind,
+        name,
+        recipe_id: recipeId,
+        ...(recipeId && version != null ? { revision: version } : {}),
+      })
       if (r?.ok) setSent(kind)
       else throw new Error('反馈暂未送达')
     } catch (err) {
@@ -38,7 +56,9 @@ export default function RecipeFeedback({ name, id }: { name: string; id?: number
           {favorite ? '已收藏' : '收藏这道菜'}
         </Button>
       </View>
-      {sent ? (
+      {!lookupAvailable() ? (
+        <Text className='vote-caption'>当前菜谱服务暂不支持反馈</Text>
+      ) : sent ? (
         <Text className='vote-caption'>
           已收到「{signals.find((s) => s[0] === sent)?.[1]}」，谢谢你的反馈。
         </Text>
@@ -51,7 +71,7 @@ export default function RecipeFeedback({ name, id }: { name: string; id?: number
               </Button>
             ))}
           </View>
-          <Text className='vote-caption'>反馈只提交菜名、编号和问题类型。</Text>
+          <Text className='vote-caption'>反馈只提交菜名、编号、版本和问题类型。</Text>
         </>
       )}
     </View>

@@ -1,12 +1,14 @@
 import { View, Text, Button } from '@tarojs/components'
 import Taro, { useRouter, useShareAppMessage } from '@tarojs/taro'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { getLocalRecipe, fetchRecipeFromAPI, type Recipe } from '../../data/recipes'
 import RecipeFeedback from '../../components/RecipeFeedback'
 import CookingSteps from '../../components/CookingSteps'
 import ShoppingList, { ShoppingButton, useShoppingList } from '../../components/ShoppingList'
 import {
   call,
+  isMuted,
+  KitchenError,
   credit,
   fromCard,
   lookupAvailable,
@@ -16,6 +18,7 @@ import {
   type Lookup,
 } from '../../services/kitchen'
 import { copyFood, goToPlace } from '../../utils/dining'
+import cover from '../../assets/meal-cover.png'
 import './recipe.scss'
 
 function decodeParam(value = '') {
@@ -31,7 +34,8 @@ export default function RecipePage() {
   const list = useShoppingList()
   const [attempt, setAttempt] = useState(0)
   const catalog = useCatalog()
-  const id = Number(router.params.id || 0)
+  const rawId = Number(router.params.id)
+  const id = Number.isSafeInteger(rawId) && rawId > 0 ? rawId : 0
   const privateMenu = router.params.private === '1'
   const [consent, setConsent] = useState(false)
   const [generating, pending] = useState(false)
@@ -42,21 +46,36 @@ export default function RecipePage() {
   const [recipe, setRecipe] = useState<Recipe | null>(null)
   const [loading, setLoading] = useState(true)
 
+  const task = useRef(0)
+  const generatingRef = useRef(false)
+  const available = lookupAvailable()
+  const entry = catalog.items.find((x) => (id ? x.id === id : x.name === name || x.aliases.includes(name)))
+  const withdrawn = isMuted(name, catalog)
+  const [disabled, setDisabled] = useState(false)
+  const edition = `${entry?.id}-${entry?.tier}-${entry?.revision}`
   useEffect(() => {
-    let active = true
+    const activeTask = task
+    const tick = ++activeTask.current
+    generatingRef.current = false
+    pending(false)
     async function load() {
-      setLoading(true)
-      let r: Recipe | null = getLocalRecipe(name)
+      let blocked = withdrawn
+      let r: Recipe | null = blocked ? null : getLocalRecipe(name)
       let links: Lookup['related'] = []
-      if (!privateMenu || consent) {
+      if (!blocked && (!privateMenu || consent)) {
         try {
-          if (id) {
-            r = fromCard(await call<Card>('library/item/' + id))
-          } else if (lookupAvailable()) {
+          if (id && (available || !name)) {
+            const card = await call<Card>('library/item/' + id)
+            if (card.id !== id) throw Error('菜谱编号不符')
+            r = fromCard(card)
+          } else if (available) {
             const data = await call<Lookup>('library/resolve?name=' + encodeURIComponent(name))
-            r = data.recipe ? fromCard(data.recipe) : null
+            if (data.disabled) {
+              r = null
+              blocked = true
+            } else if (data.recipe) r = fromCard(data.recipe)
             links = data.related || []
-          } else if (!r) {
+          } else if (!r && name) {
             const item = await fetchRecipeFromAPI(name)
             if (
               item &&
@@ -66,40 +85,51 @@ export default function RecipePage() {
             )
               r = item
           }
-        } catch {
-          // Keep only an available local recipe on connection failure.
-          if (id) r = null
+        } catch (err) {
+          if (id && err instanceof KitchenError && err.status === 404) {
+            r = null
+            blocked = true
+          } else if (id && r?.id !== id && available) r = null
         }
       }
-      if (!active) return
+      if (task.current !== tick) return
+      setDisabled(blocked)
       suggest(links)
       setRecipe(r)
       setLoading(false)
     }
-    if (name) void load()
+    if (name || id) void load()
     else setLoading(false)
     return () => {
-      active = false
+      activeTask.current++
     }
-  }, [name, id, privateMenu, consent, attempt, catalog])
+  }, [name, id, privateMenu, consent, attempt, available, edition, withdrawn])
 
   const tryAssistant = async () => {
+    if (generatingRef.current || !name || withdrawn || disabled) return
+    const tick = ++task.current
+    generatingRef.current = true
     pending(true)
     try {
       const temp = await call<Card>('library/suggest', { name }, undefined, undefined, 130000)
-      setRecipe(fromCard(temp))
+      if (task.current === tick) setRecipe(fromCard(temp))
     } catch (err) {
-      message(err)
+      if (task.current === tick) message(err)
     } finally {
-      pending(false)
+      if (task.current === tick) {
+        pending(false)
+        generatingRef.current = false
+      }
     }
   }
-
+  const canShare = !!recipe && !withdrawn && !disabled && recipe.tier !== 'temporary'
   useShareAppMessage(() => ({
-    title: recipe ? `跟我一起做${recipe.name}` : '到底吃啥哟 - 美食菜谱',
-    path: `/pages/recipe/recipe?name=${encodeURIComponent(recipe?.name || name)}${recipe?.id ? '&id=' + recipe.id : ''}`,
+    imageUrl: cover,
+    title: canShare ? `跟我一起做${recipe!.name}` : '到底吃啥哟',
+    path: canShare
+      ? `/pages/recipe/recipe?name=${encodeURIComponent(recipe!.name)}${available && !recipe!.legacy && recipe!.id ? '&id=' + recipe!.id : ''}`
+      : '/pages/index/index',
   }))
-
   if (loading) {
     return (
       <View className='recipe-page paper-texture'>
@@ -111,15 +141,17 @@ export default function RecipePage() {
     )
   }
 
-  if (!recipe) {
+  if (!recipe || withdrawn) {
     return (
       <View className='recipe-page paper-texture'>
         <View className='recipe-top-bar' />
         <View className='recipe-header'>
           <Text className='recipe-title'>暂无菜谱</Text>
-          <Text className='recipe-summary'>「{name}」的菜谱暂未收录</Text>
+          <Text className='recipe-summary'>
+            {withdrawn || disabled ? '这份做法已停用' : `「${name}」的菜谱暂未收录`}
+          </Text>
         </View>
-        {privateMenu && !consent ? (
+        {privateMenu && !consent && !withdrawn ? (
           <Button className='club-alt' onClick={() => setConsent(true)}>
             同意将此菜名发送给菜谱服务查询
           </Button>
@@ -139,7 +171,7 @@ export default function RecipePage() {
                 {item.name} ›
               </Button>
             ))}
-            {catalog.ai && (
+            {catalog.ai && !!name && !withdrawn && !disabled && (
               <View className='club-actions'>
                 <Button disabled={generating} className='club-cta' onClick={tryAssistant}>
                   {generating ? '正在生成并复核' : '请 AI 提供试做建议'}
@@ -180,7 +212,9 @@ export default function RecipePage() {
         <Text className='recipe-summary'>{recipe.summary}</Text>
         <Text className='club-note'>
           {credit(recipe)}
-          {recipe.servings && recipe.source === 'builtin' && !recipe.summary.includes('人份') ? ` · 约 ${recipe.servings} 人份` : ''}
+          {recipe.servings && recipe.source === 'builtin' && !recipe.summary.includes('人份')
+            ? ` · 约 ${recipe.servings} 人份`
+            : ''}
         </Text>
         {((recipe.source === 'llm' && recipe.tier !== 'premium') || recipe.tier === 'temporary') && (
           <Text className='club-caption'>
@@ -217,15 +251,22 @@ export default function RecipePage() {
       <ShoppingList list={list} />
       <View className='recipe-section'>
         <Text className='section-title'>做法步骤</Text>
-        <CookingSteps steps={recipe.steps} />
+        <CookingSteps key={JSON.stringify([recipe.name, recipe.id, recipe.steps])} steps={recipe.steps} />
       </View>
 
-      <RecipeFeedback key={recipe.name} name={recipe.name} id={recipe.id} />
-      <View className='recipe-footer'>
-        <Button className='share-recipe-btn' openType='share'>
-          <Text className='share-recipe-btn-text'>分享菜谱给朋友</Text>
-        </Button>
-      </View>
+      <RecipeFeedback
+        key={`${recipe.id}-${recipe.name}-${recipe.revision}`}
+        name={recipe.name}
+        id={recipe.id}
+        revision={recipe.revision}
+      />
+      {canShare && (
+        <View className='recipe-footer'>
+          <Button className='share-recipe-btn' openType='share'>
+            <Text className='share-recipe-btn-text'>分享菜谱给朋友</Text>
+          </Button>
+        </View>
+      )}
     </View>
   )
 }

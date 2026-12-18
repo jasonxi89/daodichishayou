@@ -1,3 +1,4 @@
+import cover from '../assets/meal-cover.png'
 import { HOME_PAGE, RESULT_PAGE } from './drawContract'
 
 export interface MenuState {
@@ -28,6 +29,7 @@ export function shareMenu(foods: string[]) {
   const canShare = foods.length > 0 && path.length <= 1000 && foods.every(name => name.length <= 300)
   return {
     title: names ? `这顿吃${names.length > 40 ? Array.from(names).slice(0, 38).join('') + '…' : names}` : '来抽一签，看看这顿吃啥',
+    imageUrl: cover,
     path: canShare ? path : HOME_PAGE,
   }
 }

@@ -1,7 +1,7 @@
 import { View, Text, ScrollView, Canvas, Button } from '@tarojs/components'
 import Taro, { useShareAppMessage, useShareTimeline } from '@tarojs/taro'
 import { useState, useCallback, useRef, useEffect, useMemo } from 'react'
-import { findLocalRecipesByIngredients } from '../../data/recipes'
+import { findLocalRecipesByIngredients, getLocalRecipe } from '../../data/recipes'
 import {
   fetchDishStepsStreaming,
   fetchQuickRecommendations,
@@ -14,8 +14,9 @@ import { LOADING_MESSAGES, makePrefetchKey, makeQuickPayload } from './recommend
 import PantryEditor, { usePantry } from './PantryEditor'
 import ShoppingList, { ShoppingButton, useShoppingList } from '../../components/ShoppingList'
 import { drawShareCard } from './shareCard'
-import { useCatalog } from '../../services/kitchen'
+import { useCatalog, lookupAvailable, isMuted } from '../../services/kitchen'
 import { allowed, useTaste } from '../../utils/taste'
+import cover from '../../assets/meal-cover.png'
 import './ingredient.scss'
 
 export { COMMON_INGREDIENTS } from './recommendationConfig'
@@ -50,10 +51,26 @@ export default function Ingredient() {
   const [fallback, setFallback] = useState<'network' | 'empty' | null>(null)
   const hasResults = dishes.length > 0 || !!fallback
   const catalog = useCatalog()
-  const withheld = useMemo(() => dishes.map(dish =>
-    catalog.muted.includes(dish.name) || !allowed(taste, dish.name, dish.ingredients)
-  ), [dishes, taste, catalog])
-  const visibleDishes = useMemo(() => dishes.filter((_, i) => !withheld[i]), [dishes, withheld])
+  const visibleRows=useMemo(() => {
+    const entries=new Map(catalog.items.map(item=>[item.id,item]))
+    return dishes.map(dish=>{
+      const local=getLocalRecipe(dish.name)
+      if(isMuted(dish.name,catalog))return null
+      const remote=dish.recipe_id ?? dish.id
+      const entry=remote?entries.get(remote):undefined
+      if(remote && lookupAvailable() && (!entry || entry.name!==dish.name))return null
+      let current=dish
+      if(entry && dish.revision!=null && entry.revision!==dish.revision){
+        if(!local || local.id!==remote)return null
+        current={...dish,...local,recipe_id:local.id,known_ingredients:local.ingredients,detailStatus:'complete'}
+      }else if(!remote && dish.source==='builtin' && local?.id){
+        current={...dish,...local, recipe_id:local.id,known_ingredients:local.ingredients,detailStatus:'complete'}
+      }
+      const materials=[...(current.ingredients || []),...(current.known_ingredients || []),...(local?.ingredients || []),...(entry?.main || [])]
+      return allowed(taste,current.name,materials) ? current : null
+    })
+  },[dishes,taste,catalog])
+  const visibleDishes = useMemo(() => visibleRows.filter((d):d is DisplayDish=>!!d), [visibleRows])
   const hidden = dishes.length - visibleDishes.length
   const shareImage = useRef({ key: '', path: '' })
   const prefetchRef = useRef<{
@@ -120,11 +137,17 @@ export default function Ingredient() {
         prefetchTimerRef.current = null
       }
     }
-  }, [selected, preference, allowExtra])
+  }, [selected, preference, allowExtra, catalog])
 
   useEffect(() => {
     if (hasResults) setAnchor('pantry-results')
   }, [hasResults])
+
+  useEffect(()=>{
+    if(!anchor)return
+    const clear=setTimeout(()=>setAnchor(''),200)
+    return ()=>clearTimeout(clear)
+  },[anchor])
 
   // Step deltas update frequently. Only redraw when the visible card data changes.
   useEffect(() => {
@@ -171,7 +194,7 @@ export default function Ingredient() {
     const title = names ? `这几道菜你想吃哪道？${names}` : '冰箱里有啥？一起看看能做什么'
     return {
       title: Array.from(title).slice(0, 48).join(''),
-      ...(shareImage.current.path ? { imageUrl: shareImage.current.path } : {}),
+      imageUrl: shareImage.current.path || cover,
     }
   }
   useShareAppMessage(() => ({ ...shareDetails(), path: '/pages/ingredient/ingredient' }))
@@ -188,7 +211,7 @@ export default function Ingredient() {
     const requestId = recommendationRequestRef.current + 1
     recommendationRequestRef.current = requestId
     const criteriaKey = makePrefetchKey(selected, preference, allowExtra)
-    const localDishes = () => findLocalRecipesByIngredients(selected, 3, allowExtra)
+    const localDishes = () => findLocalRecipesByIngredients(selected, 3, allowExtra, r=>allowed(taste,r.name,r.ingredients))
       .map(dish => ({ ...dish, detailStatus: 'complete' as const }))
     resultGenerationRef.current += 1
     activeDetailRequestsRef.current.clear()
@@ -236,7 +259,7 @@ export default function Ingredient() {
         setLoading(false)
       }
     }
-  }, [selected, preference, allowExtra])
+  }, [selected, preference, allowExtra,taste])
 
   // Apply a pasted draft and the criteria reset before dispatching the request.
   useEffect(() => {
@@ -273,7 +296,7 @@ export default function Ingredient() {
       if (!additions.length || dishes.length + additions.length > 50) setMoreState('end')
       setDishes(prev => [...prev, ...additions])
     } catch {
-      if (requestId === loadMoreRequestRef.current) setMoreState('error')
+      if (requestId === loadMoreRequestRef.current && criteriaKey===currentCriteriaKeyRef.current && listGeneration===resultGenerationRef.current) setMoreState('error')
     } finally {
       if (requestId === loadMoreRequestRef.current) {
         loadMoreInFlightRef.current = false
@@ -363,7 +386,7 @@ export default function Ingredient() {
         {hasResults && (
           <View className='results' id='pantry-results'>
             <View className='section-head'>
-              <Text className='results-title'>{dishes.length ? '为你推荐' : '本地暂无匹配'}</Text>
+              <Text className='results-title'>{visibleDishes.length ? '为你推荐' : hidden ? '暂无可用推荐' : '本地暂无匹配'}</Text>
               <Button className='pantry-link' onClick={() => setAnchor('pantry-form')}>改选食材</Button>
             </View>
             <Text className='results-summary'>{selected.join('、')} · {preference === '不限' ? '口味不限' : preference}</Text>
@@ -372,16 +395,16 @@ export default function Ingredient() {
                 <View className='local-notice__body'>
                   <Text>{fallback === 'network' ? '暂时连不上，已查本地菜谱' : '线上没找到，已查本地菜谱'}</Text>
                   <Text className='local-notice__hint'>
-                    {dishes.length ? '按主料匹配，未筛口味，调味料请另备' : '换几样主料，或重试在线推荐'}
+                    {visibleDishes.length ? '按主料匹配，未筛口味，调味料请另备' : '换几样主料，或重试在线推荐'}
                   </Text>
                 </View>
                 <Button className='pantry-link' onClick={handleRecommend}>重试</Button>
               </View>
             )}
             {hidden>0&&<Text className='club-note'>按可用状态和口味设置隐藏了 {hidden} 道菜。未列出的配料仍需确认。</Text>}
-            {dishes.map((dish, index) => withheld[index] ? null : (
+            {visibleRows.map((dish, index) => !dish ? null : (
               <DishCard
-                key={`${resultGenerationRef.current}:${dish.name}:${index}`}
+                key={`${resultGenerationRef.current}:${dish.name}:${index}:${dish.revision ?? 0}`}
                 dish={dish}
                 expanded={expandedIndex === index}
                 onToggle={() => toggleExpand(index)}

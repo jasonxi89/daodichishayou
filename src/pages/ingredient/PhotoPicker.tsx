@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import Taro from '@tarojs/taro'
-import { View, Text, Button } from '@tarojs/components'
+import { View, Text, Button, Canvas } from '@tarojs/components'
 import { call, message, useCatalog } from '../../services/kitchen'
 import { flip } from '../../utils/taste'
 import { uniqueNames } from '../../utils/localData'
+import { preparePhoto } from '../../services/photo'
 import Sheet from '../../components/Sheet'
 
 export default function PhotoPicker({ onAdd }: { onAdd: (names: string[]) => boolean }) {
@@ -32,10 +33,7 @@ export default function PhotoPicker({ onAdd }: { onAdd: (names: string[]) => boo
         confirmText: '同意识别',
       })
       if (!permit.confirm) return
-      const compressed = await Taro.compressImage({ src: path, quality: 62, compressedWidth: 1080 })
-      const jpeg = Taro.getFileSystemManager().readFileSync(compressed.tempFilePath, 'base64')
-      if (typeof jpeg !== 'string' || jpeg.length > 1400000 || !jpeg.startsWith('/9j/'))
-        throw Error('请使用小于 1 MB 的 JPEG 图片')
+      const jpeg = await preparePhoto(path)
       const results = await call<{ ingredients: string[] }>(
         'library/photo',
         { jpeg },
@@ -55,6 +53,11 @@ export default function PhotoPicker({ onAdd }: { onAdd: (names: string[]) => boo
   }
   return (
     <>
+      <Canvas
+        type='2d'
+        id='pantryPhoto'
+        style={{ position: 'fixed', left: '-9999px', width: '1px', height: '1px' }}
+      />
       <Button className='club-text' disabled={busy} onClick={choose}>
         {busy ? '识别中…' : '拍照选食材'}
       </Button>

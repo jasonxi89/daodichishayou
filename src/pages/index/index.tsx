@@ -22,7 +22,7 @@ import noodleBowl from '../../assets/noodle-bowl.png'
 import { getFoodEmoji } from '../../utils/foodMeta'
 import { CHEF_ERROR, getCategoryGenerationError } from '../../utils/toastCopy'
 import { allowed, useTaste } from '../../utils/taste'
-import { useCatalog } from '../../services/kitchen'
+import { isMuted, useCatalog } from '../../services/kitchen'
 import { getLocalRecipe } from '../../data/recipes'
 import './index.scss'
 
@@ -39,6 +39,7 @@ const shortcuts = [
 const openTaste = () => Taro.navigateTo({ url: '/pages/taste/taste' })
 
 interface DrawContext {
+  privateMenu?:boolean
   intent?: Intent
   category: string
   servings: number
@@ -162,7 +163,8 @@ export default function Index() {
     return uniqueNames(activePool).filter(name => {
       const dish = online.get(name)
       const local = getLocalRecipe(name)
-      if (intent === 'cook' && !dish && !local) return false
+      if (isMuted(name,catalog)) return false
+      if (intent === 'cook' && !local && !['reviewed','premium'].includes(dish?.tier||'')) return false
       return allowed(taste, name, [...(dish?.main || []), ...(local?.ingredients || [])], now)
     })
   }, [activePool, catalog, intent, taste, now])
@@ -188,9 +190,10 @@ export default function Index() {
   const drawContextRef = useRef<DrawContext | null>(null)
 
   const getPool = useCallback(() => {
-    drawContextRef.current = { category: categoryName, intent, servings, pool: [...pool] }
+    drawContextRef.current = { category: categoryName, intent, servings, pool: [...pool],
+      privateMenu: favoritesOnly || Object.prototype.hasOwnProperty.call(customFoodList,categoryName) }
     return pool
-  }, [categoryName, intent, servings, pool])
+  }, [categoryName, intent, servings, pool, favoritesOnly, customFoodList])
 
   const resetCeremonyRef = useRef<(() => void) | null>(null)
 
@@ -232,6 +235,7 @@ export default function Index() {
         foods,
         category: context.category,
         intent: context.intent,
+        privateMenu: context.privateMenu,
         servings: context.servings,
         pool: context.pool,
       })
@@ -368,7 +372,7 @@ export default function Index() {
   function primaryAction() {
     if (navState === 'navigating') return { label: '正在打开结果', disabled: true }
     if (navState === 'failed') return { label: '重新打开结果', run: openResultPage }
-    if (favoritesOnly && !taste.likes.length) return { label: '添加收藏', run: openTaste }
+    if (favoritesOnly && !eligible.length) return { label: '添加收藏', run: openTaste }
     if (!favoritesOnly && loading) return { label: '正在备菜', disabled: true }
     if (excludedAll) return { label: '恢复候选', run: () => setSkipped([]) }
     if (filteredOut) return { label: '取消避开', run: toggleAvoid }
@@ -429,7 +433,11 @@ export default function Index() {
           <View className='home-shortcuts'>
             {shortcuts.map(([label,path]) => (
               <Button key={label} className='home-shortcut' onClick={()=>{
-                if (path.startsWith('together')) writeLocal('invitationFoods', pool.slice(0,30), true)
+                if (path.startsWith('together')) {
+                  // An absent category may fall back to today's suggestions. Never revive a vetoed pool.
+                  const source = activePool?.length ? pool.slice(0,30) : null
+                  if (!writeLocal('invitationFoods', source)) return
+                }
                 Taro.navigateTo({ url: '/pages/'+path })
               }}
               >{label}</Button>
@@ -450,7 +458,7 @@ export default function Index() {
             loadingCategory={loading ? activeCategory : null}
             notes={categoryNotes}
             onTaste={openTaste}
-            onSelect={cat => { setFavoritesOnly(false); handleCategoryClick(cat) }}
+            onSelect={cat => { if (favoritesOnly) setSkipped([]); setFavoritesOnly(false); handleCategoryClick(cat) }}
             onCustomize={() => {setFavoritesOnly(false); setShowCustomMenu(true)}}
           />
         </View>

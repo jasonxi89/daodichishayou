@@ -13,7 +13,8 @@ import { type MenuState, readSharedFoods, shareMenu, swapDish } from '../../util
 import { CHEF_ERROR } from '../../utils/toastCopy'
 import { useTaste, type Preference, ordered, allowed } from '../../utils/taste'
 import { copyFood, goToPlace, orderFood, takeawayAvailable } from '../../utils/dining'
-import { useCatalog } from '../../services/kitchen'
+import { isMuted, useCatalog } from '../../services/kitchen'
+import { defaultCategories } from '../../data/defaultFoods'
 import { getLocalRecipe } from '../../data/recipes'
 import Sheet from '../../components/Sheet'
 import './result.scss'
@@ -81,9 +82,20 @@ export default function Result() {
 
   const pool = useMemo(
     () =>
-      uniqueNames(draw?.pool).filter((n) =>
-        (draw?.intent !== 'cook' || getLocalRecipe(n) || catalog.items.some(r => r.name === n || r.aliases.includes(n))) &&
-        allowed(taste, n, getLocalRecipe(n)?.ingredients ?? catalog.items.find((r) => r.name === n || r.aliases.includes(n))?.main)
+      uniqueNames(draw?.pool).filter(
+        (n) =>
+          !isMuted(n,catalog) &&
+          (draw?.intent !== 'cook' ||
+            getLocalRecipe(n) ||
+            catalog.items.some(
+              (r) => ['premium', 'reviewed'].includes(r.tier) && (r.name === n || r.aliases.includes(n))
+            )) &&
+          allowed(
+            taste,
+            n,
+            getLocalRecipe(n)?.ingredients ??
+              catalog.items.find((r) => r.name === n || r.aliases.includes(n))?.main
+          )
       ),
     [draw, taste, catalog]
   )
@@ -93,7 +105,14 @@ export default function Result() {
   const saved = confirmed.length === foods.length && foods.every((name, i) => confirmed[i] === name)
 
   const custom = draw ? readLocal('customFoodList') : undefined
-  const localOnly = !!draw && (draw.category === '我的收藏' || (!!custom && typeof custom === 'object' && draw.category in custom))
+  const localOnly =
+    !!draw &&
+    (draw.privateMenu ??
+      (!defaultCategories.includes(draw.category) ||
+        custom === undefined ||
+        (!!custom &&
+          typeof custom === 'object' &&
+          Object.prototype.hasOwnProperty.call(custom, draw.category))))
   const refreshDish = (index: number) => {
     const roll = Math.random()
     const candidates = taste.likes.length || taste.less.length ? ordered(pool, taste) : pool

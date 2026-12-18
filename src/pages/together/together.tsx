@@ -13,31 +13,37 @@ import {
 } from '../../utils/chooseTogether'
 import { rememberMeal } from '../../utils/mealHistory'
 import { FAMILY_PLAN } from '../../utils/planner'
-import { call, message } from '../../services/kitchen'
+import { call, isMuted, message } from '../../services/kitchen'
 import { foodForMeal } from '../../data/defaultFoods'
 import { getLocalRecipe } from '../../data/recipes'
 import { getMealName } from '../../utils/dateLabel'
+import {
+  findOwner,
+  forgetInvitation,
+  storeInvitation,
+  invitations,
+  type Invitation,
+} from '../../utils/invitations'
+import cover from '../../assets/meal-cover.png'
 import cup from '../../assets/fortune-cup.png'
 
 type Stage = 'choose' | 'pass' | 'other' | 'result' | 'wait' | 'error'
-type Invitation = { code: string; owner: string; expires_at: string }
 export default function Together() {
   const params = useRouter().params
   const linked = params.code || ''
   const [code, setCode] = useState(linked)
   const [room, showRoom] = useState<Room | null>(null)
   const family = room ? room.kind === 'family' : params.kind === 'family'
-  const lastKey = family ? 'room:family' : 'room:duo'
-  const [last, keep] = useState(() => readLocal(lastKey) as Invitation | undefined)
-  const hasRoom = !!room
-  const [owner, setOwner] = useState('')
+  const kind = family ? 'family' : 'duo'
+  const [last, keep] = useState(() => findOwner(kind))
+  const [owner, setOwner] = useState(() => (linked ? findOwner(kind, linked)?.owner || '' : ''))
   const [stage, step] = useState<Stage>(linked ? 'wait' : 'choose')
   const { taste } = useTaste()
   const [pool] = useState(() => {
     const saved = readLocal('invitationFoods')
     const choices = uniqueNames(saved)
     return (Array.isArray(saved) ? choices : foodForMeal(getMealName(new Date().getHours()))).filter((n) =>
-      allowed(taste, n, getLocalRecipe(n)?.ingredients)
+      !isMuted(n) && allowed(taste, n, getLocalRecipe(n)?.ingredients)
     )
   })
   const [foods, setFoods] = useState(() => ordered(pool, taste).slice(0, 5))
@@ -47,10 +53,9 @@ export default function Together() {
   const [draft, input] = useState('')
   const [mine, update] = useState<string[]>([])
   const [people, size] = useState(1)
-  const [guest, remember] = useState(() => {
-    const stored = readLocal('reply:' + linked)
-    return typeof stored === 'string' ? stored : ''
-  })
+  const [guest, remember] = useState(() => invitations().find((i) => i.code === linked)?.guest || '')
+  const [finalMenu, setFinal] = useState<string[]>([])
+  const [selectedRevision, setRevision] = useState<number>()
   const [localOrders, saveOrders] = useState<MealOrder[]>([])
   const [done, confirm] = useState(false)
   const [busy, wait] = useState(false)
@@ -78,53 +83,123 @@ export default function Together() {
     '青椒肉丝',
     '清炒西兰花',
     '黄瓜蛋花汤',
-  ]).filter((n) => n.length <= 40 && allowed(taste, n, getLocalRecipe(n)?.ingredients))
+  ]).filter((n) => n.length <= 40 && !isMuted(n) && allowed(taste, n, getLocalRecipe(n)?.ingredients))
   const path = `/pages/together/together?kind=${family ? 'family' : 'duo'}`
+  const writing = useRef(false)
+  const roomRef = useRef(room)
+  roomRef.current = room
+  const revision = useRef(selectedRevision)
+  revision.current = selectedRevision
+  const alreadyLoaded = useRef('')
   useShareAppMessage(() => ({
     title: family ? '家里开饭啦，来点几道菜' : '这顿一起定，选出你想吃的',
-    path: code && owner ? `${path}&code=${encodeURIComponent(code)}` : '/pages/index/index',
+    path:
+      code && owner && room && stage === 'wait' && Date.parse(room.expires_at) > Date.now()
+        ? `${path}&code=${encodeURIComponent(code)}`
+        : '/pages/index/index',
+    imageUrl: cover,
   }))
   useEffect(() => {
-    if (!code) return
+    if (!code || (stage !== 'wait' && stage !== 'result')) return
+    if (!/^[\w-]{20,60}$/.test(code)) {
+      step('error')
+      report('邀请格式不对')
+      return
+    }
     let disposed = false
-    const load = async () => {
-      if (!/^[\w-]{20,60}$/.test(code)) {
-        step('error')
-        report('邀请格式不对')
+    let paused = false
+    let loading = false
+    let timer: ReturnType<typeof setTimeout>
+    const expire = () => {
+      forgetInvitation(code, kind)
+      keep(findOwner(kind))
+      step('error')
+      report('邀请已失效')
+    }
+    const schedule = () => {
+      clearTimeout(timer)
+      if (disposed || paused) return
+      const ttl = Date.parse(roomRef.current?.expires_at || '') - Date.now()
+      if (ttl <= 0) {
+        expire()
         return
       }
+      if (stage === 'result') {
+        if (Number.isFinite(ttl)) timer = setTimeout(expire, Math.min(2147483647, ttl))
+        return
+      }
+      timer = setTimeout(() => {
+        void load()
+      }, 10000)
+    }
+    const load = async () => {
+      if (disposed || paused || loading) return
+      if (writing.current) {
+        schedule()
+        return
+      }
+      if (Date.parse(roomRef.current?.expires_at || '') <= Date.now()) {
+        expire()
+        return
+      }
+      loading = true
       const tick = ++refreshed.current
       try {
         const data = await call<Room>('meals/' + code, undefined, owner)
-        if (disposed || tick !== refreshed.current || activeRoom.current !== code) return
+        if (disposed || paused || tick !== refreshed.current || activeRoom.current !== code) return
         if (!Array.isArray(data.foods)) throw Error('邀请不可用')
+        if (revision.current != null && revision.current !== data.revision && !data.closed) {
+          setFinal([])
+          setRevision(undefined)
+          report('家人改了点单，请重新核对')
+        } else report('')
+        roomRef.current = data
         showRoom(data)
-        report('')
         if (data.closed) step('result')
       } catch (err) {
-        if (disposed || tick !== refreshed.current) return
+        if (disposed || paused || tick !== refreshed.current) return
+        if (err instanceof Error && err.message.includes('失效')) {
+          expire()
+          return
+        }
         report(err instanceof Error ? err.message : '连接失败')
-        if (!hasRoom || (err instanceof Error && err.message.includes('失效'))) step('error')
+        if (!roomRef.current) step('error')
+      } finally {
+        loading = false
+        schedule()
       }
     }
-    if (stage !== 'wait') return
-    void load()
-    const timer = setInterval(() => {
+    const hide = () => {
+      paused = true
+      clearTimeout(timer)
+      refreshed.current++
+    }
+    const show = () => {
+      paused = false
+      clearTimeout(timer)
       void load()
-    }, 10000)
-    Taro.onAppShow(load)
+    }
+    if (alreadyLoaded.current === code || stage === 'result') {
+      alreadyLoaded.current = ''
+      schedule()
+    } else void load()
+    Taro.onAppShow(show)
+    Taro.onAppHide?.(hide)
     return () => {
       disposed = true
-      clearInterval(timer)
-      Taro.offAppShow(load)
+      clearTimeout(timer)
+      Taro.offAppShow(show)
+      Taro.offAppHide?.(hide)
     }
-  }, [code, owner, stage, hasRoom, retry])
+  }, [code, owner, stage, kind, retry])
 
   const reset = () => {
     refreshed.current++
     setCode('')
     showRoom(null)
     setOwner('')
+    setFinal([])
+    setRevision(undefined)
     step('choose')
     setA([])
     setB([])
@@ -141,14 +216,22 @@ export default function Together() {
     input('')
   }
   const send = async (action: () => Promise<void>) => {
-    if (busy) return
+    if (writing.current) return
+    writing.current = true
     wait(true)
     refreshed.current++
     try {
       await action()
     } catch (err) {
       message(err)
+      if (code && err instanceof Error && /更新|失效/.test(err.message)) {
+        report(err.message)
+        setFinal([])
+        setRevision(undefined)
+        requestAgain((n) => n + 1)
+      }
     } finally {
+      writing.current = false
       wait(false)
     }
   }
@@ -160,8 +243,17 @@ export default function Together() {
         votes: family ? [] : foods.map((_, i) => a[i] || 0),
       })
       if (!result.code || !result.owner) throw Error('邀请服务暂不可用，可同屏选择')
-      const inviteData = { code: result.code, owner: result.owner, expires_at: result.expires_at }
-      writeLocal(lastKey, inviteData)
+      const inviteData: Invitation = {
+        kind,
+        code: result.code,
+        owner: result.owner,
+        expires_at: result.expires_at,
+      }
+      if (!storeInvitation(inviteData)) {
+        await call('meals/' + result.code, undefined, result.owner, 'DELETE')
+        return
+      }
+      alreadyLoaded.current = result.code
       keep(inviteData)
       setCode(result.code)
       setOwner(result.owner)
@@ -171,19 +263,26 @@ export default function Together() {
     })
   const submit = () =>
     send(async () => {
+      let token: string | undefined
+      if (family && !guest) {
+        token = invitations().find((i) => i.code === code)?.pending || room?.order_token
+        if (!token || !room) throw Error('请重新打开邀请再点菜')
+        if (!storeInvitation({ kind, code, pending: token, expires_at: room.expires_at })) return
+      }
       const result = await call<Room & { guest?: string }>(
         `meals/${code}/reply`,
         {
           votes: family ? [] : candidates.map((_, i) => b[i] || 0),
           order: family ? mine.map((n) => candidates.indexOf(n)) : [],
           people,
+          ...(token ? { order_token: token } : {}),
         },
         guest
       )
       refreshed.current++
       showRoom(result)
       if (result.guest) {
-        writeLocal('reply:' + code, result.guest)
+        storeInvitation({ kind, code, guest: result.guest, expires_at: result.expires_at })
         remember(result.guest)
         Taro.showToast({ title: '已更新点菜', icon: 'none' })
       }
@@ -192,8 +291,8 @@ export default function Together() {
   const revoke = () =>
     send(async () => {
       await call('meals/' + code, undefined, owner, 'DELETE')
-      writeLocal(lastKey, null)
-      keep(undefined)
+      forgetInvitation(code, kind)
+      keep(findOwner(kind))
       reset()
     })
   function localPick() {
@@ -256,7 +355,7 @@ export default function Together() {
         <Button
           className='club-alt'
           onClick={() => {
-            setOwner(last.owner)
+            setOwner(last.owner || '')
             setCode(last.code)
             step('wait')
           }}
@@ -298,7 +397,7 @@ export default function Together() {
           className='club-chip'
           onClick={() => {
             const next = splitNames(draft)
-            if (next.some((n) => !allowed(taste, n, getLocalRecipe(n)?.ingredients))) {
+            if (next.some((n) => isMuted(n) || !allowed(taste, n, getLocalRecipe(n)?.ingredients))) {
               message(Error('含已避开的菜，请调整菜名或偏好'))
               return
             }
@@ -362,6 +461,10 @@ export default function Together() {
       {guest && <Text className='club-note'>已经送达，等发起人确认。可重新选择整份订单替换之前的内容。</Text>}
     </View>
   )
+  function selectFinal(names: string[]) {
+    setFinal(names)
+    setRevision(room?.revision)
+  }
   const tally = (
     <View>
       <Text className='club-heading ruled'>
@@ -376,24 +479,24 @@ export default function Together() {
       {!!orders.length && (
         <>
           <Text className='club-heading'>做饭的人最后确认</Text>
-          {menu(candidates, mine, update)}
+          {menu(candidates, finalMenu, selectFinal)}
           <View className='club-actions'>
-            <Button className='club-alt' onClick={() => update(counts.map((v) => v.name))}>
+            <Button className='club-alt' onClick={() => selectFinal(counts.map((v) => v.name))}>
               采用点单
             </Button>
             <Button
               className='club-cta'
-              disabled={busy || !mine.length}
+              disabled={busy || !finalMenu.length}
               onClick={() => {
                 if (!code) {
-                  decide(mine)
+                  decide(finalMenu)
                   step('result')
                   return
                 }
                 void send(async () => {
                   const next = await call<Room>(
                     `meals/${code}/close`,
-                    { order: mine.map((n) => candidates.indexOf(n)) },
+                    { revision: selectedRevision, order: finalMenu.map((n) => candidates.indexOf(n)) },
                     owner
                   )
                   refreshed.current++

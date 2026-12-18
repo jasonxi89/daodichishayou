@@ -22,6 +22,8 @@ export interface Room {
   kind: 'duo' | 'family'
   foods: string[]
   result: string[] | null
+  revision?: number
+  order_token?: string
   orders?: MealOrder[]
   people?: number
   closed: boolean
