@@ -20,8 +20,8 @@ describe('MenuGrid', () => {
   it('renders the approved primary menu and customize entry', () => {
     renderGrid()
 
-    expect(screen.getByText('菜单 · 择一挂')).toBeInTheDocument()
-    expect(screen.getByText('MENU')).toBeInTheDocument()
+    expect(screen.getByText('挑个口味')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '反馈' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '自定义菜单' })).toHaveTextContent('＋ 自定义')
     MENU_PRIMARY.forEach(category => {
       expect(screen.getByRole('button', { name: new RegExp(category === '热门推荐' ? '热门' : category) })).toBeInTheDocument()
@@ -59,18 +59,18 @@ describe('MenuGrid', () => {
     expect(screen.getByRole('button', { name: '收起更多分类' })).toHaveClass('menu-more--expanded')
   })
 
-  it('caps expanded grid height with an inner scroll area', () => {
+  it('expands in the home scroll view and collapses again', () => {
     const { container } = renderGrid()
 
-    expect(container.querySelector('.menu-grid-scroll--expanded')).toBeNull()
+    expect(container.querySelector('.menu-grid--expanded')).toBeNull()
 
     fireEvent.click(screen.getByRole('button', { name: '展开更多分类' }))
 
-    expect(container.querySelector('.menu-grid-scroll--expanded')).not.toBeNull()
+    expect(container.querySelector('.menu-grid--expanded')).not.toBeNull()
 
     fireEvent.click(screen.getByRole('button', { name: '收起更多分类' }))
 
-    expect(container.querySelector('.menu-grid-scroll--expanded')).toBeNull()
+    expect(container.querySelector('.menu-grid--expanded')).toBeNull()
   })
 
   it('marks the loading category and invokes customize', () => {
@@ -110,4 +110,11 @@ describe('MenuGrid', () => {
 
     expect(screen.getByRole('button', { name: /随便/ })).toHaveTextContent('正在备菜')
   })
+})
+
+it('keeps the selected custom category in the collapsed grid without duplicating it', () => {
+  renderGrid({ categories: [...MENU_PRIMARY, '园区午餐'], active: '园区午餐' })
+  expect(screen.getByRole('button', { name: /园区午餐/ })).toHaveClass('menu-cell--active')
+  fireEvent.click(screen.getByRole('button', { name: '展开更多分类' }))
+  expect(screen.getAllByText('园区午餐')).toHaveLength(1)
 })

@@ -1,11 +1,11 @@
 import { Button, Text, View } from '@tarojs/components'
 import Taro from '@tarojs/taro'
-import { useEffect, useState } from 'react'
+import { type ReactElement, useEffect, useState } from 'react'
 import { fetchDigest, type FoodDigest } from '../../services/api'
 import { cacheExpiry, digestExpiry, DIGEST_CACHE_TTL, DIGEST_STORAGE_KEY, readDigestCache, type DigestCacheEntry } from './cache'
 import './index.scss'
 
-export default function DigestCard() {
+export default function DigestCard({ fallback = null }: { fallback?: ReactElement | null }) {
   const [initialCache] = useState(readDigestCache)
   const [digest, setDigest] = useState<FoodDigest | null>(initialCache?.digest ?? null)
   const [isLoading, setIsLoading] = useState(() => digest === null)
@@ -89,7 +89,7 @@ export default function DigestCard() {
     )
   }
 
-  if (!digest) return null
+  if (!digest) return fallback
 
   return (
     <Button

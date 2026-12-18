@@ -281,15 +281,23 @@ describe('drawShareCard', () => {
     expect(textCall(calls, '认证')?.font).toContain('serif')
   })
 
-  it('truncates the ingredient list after five items while retaining the date', () => {
+  it('caps short ingredients at five when they fit the 13px subtitle', () => {
     const { calls } = draw({
       ingredients: ['番茄', '鸡蛋', '面条', '土豆', '青椒', '洋葱'],
-    })
+    }, text => defaultMeasureWidth(text) * 13 / 19)
 
     expect(textCall(
       calls,
       '番茄 / 鸡蛋 / 面条 / 土豆 / 青椒 ... · 七月十九',
     )).toBeDefined()
+  })
+
+  it('keeps an unusually wide ingredient line inside the card without clipping the date', () => {
+    const { calls } = draw({ ingredients: ['自定义的长名字'.repeat(8), '鸡蛋'] })
+    const subtitle = calls.find(call => call.fn === 'fillText' && call.args[2] === 78)
+    const text = String(subtitle?.args[0])
+    expect(text).toMatch(/… · 七月十九$/)
+    expect(defaultMeasureWidth(text)).toBeLessThanOrEqual(500 - 40 - 48)
   })
 
   it('handles empty dishes and missing optional copy without drawing it', () => {

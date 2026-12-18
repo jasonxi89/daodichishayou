@@ -1,21 +1,29 @@
 # HANDOFF — 到底吃啥哟 · 微信小程序前端
-> 跨 agent/IDE 接手文档 | 最后更新: 2026-10-26 | 改动项目后请同步更新此文档
+> 跨 agent/IDE 接手文档 | 最后更新: 2026-12-17 | 改动项目后请同步更新此文档
 
 ## 项目定位
-「到底吃啥哟」帮用户解决"今天吃什么"。核心两块：
-- **抽啥吃啥**（首页）：分类随机推荐，老虎机式滚动动画，可选份数生成多结果、单项刷新、查菜谱、微信分享。
-- **有啥做啥**（食材页）：输入/选择手头食材 → 后端 AI 推荐菜品 + 详细做法，支持加载更多、额外买菜开关、缺材高亮。
 
-前端为纯展示 + 交互层，所有 AI 与热度数据来自自家后端。AppID: `wx5b37ff3cec339cfb`。
+「抽啥吃啥」按饭点和分类帮用户定菜单，支持筛选、去重、换菜和确认记录。「有啥做啥」从现有主料反查菜谱，先看菜名再加载做法。食材页和菜谱详情共用本机买菜清单。AI 推荐、热榜和快报来自独立后端。AppID 为 `wx5b37ff3cec339cfb`。
 
 ## 当前状态
+
+**2026-12-17 · 前端 v1.12.0 本地候选，未上传**。基于本机 cbab597，保留 v1.11.1 的热榜时效和失败处理。没有修改后端。查阅[同类作品评价与设计取舍](docs/2026-12-17-product-review.md)及[接口实测和发版检查](docs/RELEASE_STATUS.md)。
+
+- 首页正文滚动，操作区独立。未拿到有效快报时显示候选菜。`MealChoices` 只在当前分类消除选项。`MealHistory` 只写入确认结果。普通分享链接携带菜名，接收方只读，不能访问或修改发送方其他记录。链接过长可复制全文。
+- `mealHistory:v1` 存最近 30 餐，`avoidRecentMeals` 存避开开关，`previousIngredients:v1` 存上次提交的食材，`shoppingList:v1` 分菜保存清单。各页通过 Taro 事件同步。`lastDrawResult` 仍用于页面交接，不等同于确认记录。
+- 新增本地菜谱时，`main` 中每个主料名都要能匹配 `ingredients` 的用量行。食材最多 20 种，每项最多 64 个字符，遵循配套后端的请求约束。
+- `tools/artwork` 中的矢量插画在小程序里使用同名 PNG。`tools/font-chars.txt` 服务衬线字，贴纸字单独列在 `tools/subset-fonts.mjs`。改固定文案后按需重建字体。
+- 验证通过 40 组 445 项测试、类型检查、改动文件 ESLint 和生产构建。微信开发者工具本地登录已失效。浏览器预览与实际微信环境需区分。
+
+## 历史记录
+
 - **本地修复候选 v1.11.1（2026-10-26，未上传）**：8 个 unused 类型错误清零，新增 `npm run typecheck`；快报按北京时间当日、后端 `valid_until` 与 15 分钟缓存上限校验，到期/跨日/回到前台时校验刷新，旧缓存不再复用；没有真实热榜时不再用 AI 或旧缓存生成「热门」，提示选择其他分类。热榜保留观测时间，常驻页面也会定时剔除过期项，恢复前台时立即校验；晚到请求不会覆盖新响应。配套后端候选 v1.15.4。验证：411 tests / 37 suites 通过，typecheck exit 0，weapp 构建通过。
 - **微信版本沿用原映射，发布细节待核验**：Owner 于 2026-10-26 回复「应该没变」，暂保留后台 1.9.3＝源码 v1.11.0。最近有证据的送审记录是下述 2026-09-01 批次；审核结果和发布日期尚无确切证据。版本、验证与交付顺序统一记在 `docs/RELEASE_STATUS.md`。
 - **历史送审记录（2026-09-01）：代码 v1.11.0 已上传微信后台并提交审核**。
   - **⚠️ 后台版本号 ≠ 仓库版本号**：微信后台这一版显示为 **1.9.3**，对应代码实为仓库 **v1.11.0**（`main @ e6c5b8a`，dist 构建于 2026-08-23）。成因：开发者工具上传弹窗的版本号**手填、不读 `package.json`**，默认在上次上传号（1.9.2）基础上 +1。**仓库历史从未存在过 1.9.3** —— 已用 git 全量核验，版本史为 1.9.2 → 1.10.0 → 1.10.1 → 1.10.2 → 1.11.0。查后台「1.9.3」的源码请认准 `e6c5b8a`。
   - 本次送审**一次性覆盖 v1.9.1 / v1.9.2 / v1.10.0 / v1.10.1 / v1.10.2 / v1.11.0 六个版本的全部改动**（此前仅 v1.9.0 于 2026-07-27 上传过）。下方各条目内的「待上传 / 待提审」字样均已被本条取代。
   - **Owner 裁决（2026-09-01）：本版不撤回，后台就保留 1.9.3**，靠上面的映射关系兜住（已提交的版本号无法修改，撤回审核每月有次数限制，不值得为改号消耗）。
-  - **下次上传务必手动改版本号**：弹窗会在 1.9.3 基础上续填 **1.9.4**，需手动改成与 `package.json` 一致的值（本次候选为 1.11.1，以实际上传时的 package.json 为准），以恢复两边对齐。这是本次错位的直接成因，别再踩。
+  - **下次上传务必手动改版本号**：弹窗会在 1.9.3 基础上续填 **1.9.4**，需手动改成与 `package.json` 一致的值（以实际上传时的 package.json 为准），以恢复两边对齐。这是本次错位的直接成因，别再踩。
   - 2026-10-26 Owner 认为版本「应该没变」；审核通过日期与发布日期仍待核实。
 - **v1.11.0（依赖清理与 audit 收敛）已合并 main（2026-08-07，PR #8 rebase merge，main=6e87487），已于 2026-09-01 送审（后台号 1.9.3）**：确认仓库仅支持 weapp 后，移除 7 个未被源码或构建配置引用的 Taro 平台插件（alipay / h5 / harmony-hybrid / jd / qq / swan / tt），同步删除非 weapp 的脚手架构建命令、配置段与 README 平台声明；执行非 breaking `npm audit fix`（未用 `--force`、overrides、resolutions 或 audit ignore）。`npm audit` 从 **97（14 critical / 42 high / 39 moderate / 2 low）→ 52（5 critical / 24 high / 23 moderate）**；其中 39 个仅在 devDependency 树，`--omit=dev` 剩余 13 个均来自 Taro 构建链或不进入 weapp 的 H5 Swiper 链。**该组数字是 2026-08-07 合并当时的实测值**；2026-08-23 在同一 commit 上复测为 **56（6 critical / 28 high / 22 moderate）**、`--omit=dev` **14（3 critical / 1 high / 10 moderate）**，依赖树未变，差异来自 npm advisory 库新收录的漏洞，不是代码回退——引用这组数字前请自行复测。验证：**35 suites / 380 tests 全绿**、`^src/` TypeScript 错误仍为 7（新增 0）、weapp `Compiled successfully`、`dist` 748K；清理前后 `diff -r` 为 exit 0（35 个文件字节级一致）。
 - **v1.10.2（三项 MINOR 清债）已合并 main（2026-08-07，PR #7 rebase merge）**：`shareCard` 按卡片可用宽度与 `cook_time` 实测宽度动态计算菜名上限，逐字 `measureText` 后以 `…` 截断；食材结果卡与 result 卷轴卡的同源裸色值一并改用语义匹配的 `theme.$border`；result 菜行补齐 0.3s 淡入，并把 key 收窄为「抽取批次 + 槽位 + 菜名」，换菜只重挂变化行、其余行节点保持。新增长/短/刚好贴边菜名及单行重挂回归测试，版本升至 1.10.2。
@@ -54,8 +62,8 @@ src/
     ingredient/        食材页（有啥做啥），AI 配菜
       shareCard.ts     「御厨手谕」Canvas 分享卡纯绘制函数
     recipe/            菜谱详情页（URL params 传 difficulty/cook_time）
-    result/            结果页（今晚菜单）
-  components/          CountStepper / CustomMenuPopup / DigestCard / DrawCeremony / MenuGrid
+    result/            抽取结果与分享菜单
+  components/          签筒、分类、候选、历史、清单、跟做步骤及通用抽屉
   hooks/               useDrawCeremony.ts（签筒抽取仪式状态机）
   services/api.ts      后端接口封装（trending/categories/health/recommend/recipes/digest…）
   data/                recipes.ts（RecipeOut→Recipe 映射 + 硬编码菜谱）/ defaultFoods.ts（硬编码食物）
@@ -94,13 +102,13 @@ npx jest              # 跑测试（package.json 的 test 脚本是 jest --cover
 - **Opus 5.5 复核已完成，意见已落实**：续作收到过滤规则、后端快报和前端生命周期的完整意见（actual model=claude-opus-5-5，completed=true，end_turn）。补齐真实改别名接口回归；按实际展示内容计算快报有效期，禁用选择器隐式重试；前端热榜到期和回前台时校验，快报回前台立即复核。补丁由主会话实现并测试，未宣称 Opus 执行测试或再次批准修复后的代码。首轮断流/504 属历史记录，完整意见与验证保存在本机 output/daodichishayou-fixes-20261026。
 主题批 1–3、菜谱入口、分类小注与依赖清理均已完成并进入 v1.11.0 送审批次。当前待办是核实发布记录、完成本次候选的真机回归与发布。
 - **TODO（批2/批3 顺带）**：~~菜单格小字 fallback「私房甄选」重复感强~~ **已于 v1.10.1 完成**：① 后端 `GET /api/trending/categories/annotated`（v1.15.1 已上线）已由 `fetchCategoryNotes()` 接入，`getCategoryDisplay` 优先用后端 note ② 自定义分类固定「你的地盘听你的」
-- **真机待验证（批1 合并时未逐项确认）**：tab 双行效果与图标清晰度（如糊升 2x）、反馈钮 bottom 300rpx 新位置、菜单展开滚动手感
+- **真机待验证（批1 合并时未逐项确认）**：tab 双行效果与图标清晰度（如糊升 2x）、菜单展开滚动手感。v1.12.0 已把悬浮反馈改到标题行
 - 零等待改造已收尾：v1.8.0 于 2026-07-20 发布，线上抽查通过。发布后留意小程序后台「运维中心」反馈。
 
-**验证与历史告警**：本次 `npm run typecheck` 已 exit 0，原有 7 条 src TS6133 与 1 条 config TS6198 均已修复，未关闭 noUnused 检查。Jest 仍有历史 React `act(...)` warning。2026-08-07/08-23 的 npm audit 数字属于历史记录；本次未重新执行 audit，不应视为当前漏洞数量。Taro 非 weapp 类型 shim 的历史噪声仍由既有 skipLibCheck 处理。
+**验证与历史告警**：本次 `npm run typecheck` 已 exit 0，原有 7 条 src TS6133 与 1 条 config TS6198 均已修复，未关闭 noUnused 检查。v1.12.0 的完整回归未再出现历史 React `act(...)` 告警。2026-08-07/08-23 的 npm audit 数字属于历史记录；本次未重新执行 audit，不应视为当前漏洞数量。Taro 非 weapp 类型 shim 的历史噪声仍由既有 skipLibCheck 处理。
 
 
-**审核上线前 · 代码质量清单**（微信包体/性能门槛）：
+**历史审核前检查（2026 年 8 月，包体数字见当时记录）**（微信包体/性能门槛）：
 - [x] 分包加载评估：**经实测判定无需执行**——完整 `dist` 748K（2M 上限的 36.5%），全部 `dist/pages` 156K，recipe 仅 20K；拆包收益小于跳转与首次加载成本。
 - [x] 图片上 CDN 评估：**经实测判定无需执行**——运行时仅打包 4 个 tab PNG，内容共 6,495 bytes（`dist/assets` 占盘 16K），最大 2,062 bytes，远低于 200K 门槛；`docs/` 内设计截图不进入产物。
 - [x] 用时注入评估：**经实测判定不实施**——Taro 将页面统一映射到仅约 0.2K 的 `comp` 包装组件，placeholder 无法拆出 290K 的 `app.js`；该包主要受约 195K 内嵌字体源影响，配置占位收益不明确且有首屏替换风险。
@@ -110,7 +118,7 @@ npx jest              # 跑测试（package.json 的 test 脚本是 jest --cover
 **功能增强**（未排期）：
 - [ ] 去点外卖：跳转美团/饿了么小程序深链（按钮已从 UI 移除，待实现再加回）。
 - [ ] 附近功能：LBS 定位 + 地图 API。
-- [ ] 用户历史记录（本地或云端）。
+- [x] v1.12.0 已支持本机最近 30 餐。
 - [ ] 食物封面图（爬虫抓图或图片 API）。
 
 ## 相关资源

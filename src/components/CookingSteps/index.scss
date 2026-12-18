@@ -1,0 +1,54 @@
+@use '../../styles/theme' as theme;
+
+.cook-progress {
+  display: block;
+  padding: 4rpx 0 12rpx;
+  color: theme.$ochre;
+  font-size: 24rpx;
+}
+
+.cook-step {
+  display: flex;
+  width: 100%;
+  min-height: 96rpx;
+  align-items: flex-start;
+  gap: 20rpx;
+  margin: 0;
+  padding: 22rpx 0;
+  border-bottom: 2rpx dashed theme.$border;
+  border-radius: 0;
+  background: transparent;
+  color: theme.$ink-body;
+  font-size: 29rpx;
+  font-weight: 400;
+  line-height: 1.75;
+  text-align: left;
+
+  &::after, &:last-child { border: 0; }
+}
+
+.cook-step__number {
+  width: 48rpx;
+  height: 48rpx;
+  flex: none;
+  border-radius: 50%;
+  background: theme.$ink;
+  color: theme.$gold-text;
+  font: 900 26rpx/48rpx theme.$serif-stack;
+  text-align: center;
+
+  .cook-step--done & {
+    background: theme.$divider;
+    color: theme.$ink-sub;
+  }
+}
+
+.cook-step__text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+
+  .cook-step--done & {
+    color: theme.$ink-sub;
+    text-decoration: line-through;
+  }
+}

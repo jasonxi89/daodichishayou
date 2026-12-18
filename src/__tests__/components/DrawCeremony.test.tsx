@@ -75,9 +75,15 @@ describe('DrawCeremony', () => {
     expect(screen.getByText(/· 12份 ·/)).toBeInTheDocument()
   })
 
-  it('keeps the bottom button disabled during the ceremony', () => {
-    renderCeremony()
+  it('also lets a thumb skip the wait from the bottom button', () => {
+    const { props } = renderCeremony()
+    fireEvent.click(screen.getByRole('button', { name: '立即揭晓' }))
+    expect(props.onSkip).toHaveBeenCalledTimes(1)
+  })
 
-    expect(screen.getByRole('button', { name: '签落即定' })).toBeDisabled()
+  it('fits long names on the stick and retains the accessible name', () => {
+    const name = '超长的自定义菜单项目'
+    renderCeremony({ phase: 'rising', mainResult: name })
+    expect(screen.getByLabelText(name)).toHaveTextContent('超长的自定…')
   })
 })

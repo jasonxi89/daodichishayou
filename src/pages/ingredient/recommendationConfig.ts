@@ -8,9 +8,9 @@ export const COMMON_INGREDIENTS: Record<string, string[]> = {
 export const CATEGORIES = Object.keys(COMMON_INGREDIENTS)
 export const PREFERENCES = ['不限', '清淡', '家常', '快手菜', '下饭菜', '减脂']
 export const LOADING_MESSAGES = [
-  '正在翻 2 万本菜谱...',
-  '大厨思考中...',
-  '快好了快好了...',
+  '正在搭配食材',
+  '正在挑选菜谱',
+  '还在找合适的做法',
 ]
 
 export function makePrefetchKey(

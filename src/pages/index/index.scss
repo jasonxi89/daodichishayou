@@ -1,7 +1,8 @@
 @use '../../styles/theme' as theme;
 
 .index {
-  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
   box-sizing: border-box;
   color: theme.$ink-body;
 }
@@ -12,7 +13,9 @@
 }
 
 .custom-navigation {
+  position: relative;
   display: flex;
+  flex: none;
   box-sizing: border-box;
   align-items: center;
   justify-content: center;
@@ -21,174 +24,255 @@
 .custom-navigation__title {
   overflow: hidden;
   color: theme.$ink;
-  font-family: theme.$serif-stack;
-  font-size: 34rpx;
-  font-weight: 900;
-  letter-spacing: 6rpx;
+  font: 900 32rpx/1.45 theme.$serif-stack;
+  letter-spacing: 4rpx;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.content {
-  display: flex;
-  width: 100%;
-  min-height: calc(100vh - 112rpx);
-  box-sizing: border-box;
-  flex-direction: column;
-  padding: 18rpx 48rpx 180rpx;
-}
-
-.date-row {
+.nav-meals {
+  position: absolute;
+  left: 24rpx;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  margin-bottom: 40rpx;
-}
-
-.date-row__label {
-  color: theme.$gold-dim;
-  font-family: theme.$serif-stack;
+  gap: 9rpx;
+  min-height: 88rpx;
+  margin: 0;
+  padding: 0 12rpx;
+  background: transparent;
+  color: theme.$ink-sub;
   font-size: 24rpx;
-  letter-spacing: 6rpx;
+
+  &::after { border: 0; }
 }
 
-.date-row__count {
-  color: theme.$weaker;
-  font-size: 21rpx;
+.nav-meals__clock {
+  display: flex;
+  width: 24rpx;
+  height: 24rpx;
+  align-items: center;
+  justify-content: center;
+  border: 2.5rpx solid currentColor;
+  border-radius: 50%;
+
+  &::before {
+    width: 6rpx;
+    height: 8rpx;
+    margin: -4rpx 0 0 5rpx;
+    border-bottom: 2.5rpx solid currentColor;
+    border-left: 2.5rpx solid currentColor;
+    content: '';
+  }
+}
+
+// Only the middle of the screen scrolls. No guess about the tab bar height.
+.home-scroll {
+  min-height: 0;
+  height: 0;
+  flex: 1;
+}
+
+.content {
+  padding: 10rpx 38rpx 24rpx;
 }
 
 .hero {
   display: flex;
-  min-height: 288rpx;
-  flex-direction: column;
+  min-height: 230rpx;
   align-items: center;
-  justify-content: center;
-  margin-bottom: 28rpx;
-  text-align: center;
+  justify-content: space-between;
+  margin: 16rpx 0 32rpx;
 }
 
-.hero__eyebrow {
-  display: flex;
-  align-items: center;
-  color: theme.$gold-dim;
-  font-family: theme.$serif-stack;
-  font-size: 24rpx;
-  letter-spacing: 6rpx;
+.hero__copy {
+  position: relative;
+  z-index: 1;
+  flex: none;
 }
 
-.hero__gold-dot {
-  width: 8rpx;
-  height: 8rpx;
-  margin-right: 12rpx;
-  border-radius: 50%;
-  background: theme.$gold;
-}
-
-.hero__title {
-  margin-top: 20rpx;
-  color: theme.$ink;
-  font-family: theme.$serif-stack;
-  font-size: 104rpx;
-  font-weight: 900;
-  letter-spacing: 16rpx;
-  line-height: 1.18;
-}
-
+.hero__date,
 .hero__subtitle {
-  margin-top: 24rpx;
-  color: theme.$ink-quote;
-  font-size: 24rpx;
-  letter-spacing: 5rpx;
+  display: block;
+  color: theme.$ink-sub;
+  font-size: 25rpx;
+  line-height: 1.5;
+  letter-spacing: 1rpx;
 }
 
+.hero__date {
+  color: theme.$ochre;
+  font-family: theme.$serif-stack;
+  font-weight: 600;
+  letter-spacing: 3rpx;
+}
+
+.hero__heading {
+  display: flex;
+  align-items: baseline;
+  margin: 16rpx 0 18rpx -4rpx;
+  color: theme.$ink;
+  font: 900 79rpx/1.18 theme.$serif-stack;
+  letter-spacing: 3rpx;
+  white-space: nowrap;
+}
+
+.hero__mark {
+  width: 72rpx;
+  color: theme.$vermilion;
+  font: 68rpx/1 theme.$happy-stack;
+}
+
+.hero__art {
+  width: 270rpx;
+  height: 252rpx;
+}
+
+.draw-dock {
+  flex: none;
+  padding: 0 38rpx 30rpx;
+  border-top: 2rpx solid theme.$border;
+  background: theme.$paper;
+  box-shadow: 0 -10rpx 28rpx rgba(83, 57, 19, .04);
+}
+
+.draw-dock__info,
 .draw-controls {
   display: flex;
-  align-items: stretch;
-  gap: 24rpx;
-  margin-top: auto;
-  padding-top: 64rpx;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20rpx;
+}
+
+.draw-dock__pool,
+.sample-menu {
+  display: flex;
+  min-width: 0;
+  min-height: 88rpx;
+  align-items: center;
+  gap: 10rpx;
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  color: theme.$ink-sub;
+  font-size: 26rpx;
+  line-height: 1.5;
+  white-space: nowrap;
+
+  &::after { border: 0; }
+  &[disabled] { color: theme.$ink-sub; background: transparent; }
+}
+
+.draw-dock__category,
+.sample-menu__names {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+}
+
+.draw-dock__amount,
+.sample-menu__title,
+.sample-menu__link { flex: none; }
+
+.sample-menu {
+  width: 100%;
+  gap: 18rpx;
+  margin-bottom: 12rpx;
+  padding: 10rpx 20rpx;
+  border-left: 6rpx solid theme.$gold;
+  background: rgba(theme.$card, .85);
+  font-size: 25rpx;
+}
+
+.sample-menu__title {
+  color: theme.$ochre;
+  font: 900 26rpx/1.5 theme.$serif-stack;
+  letter-spacing: 2rpx;
+}
+
+.sample-menu__names { flex: 1; }
+.sample-menu__link { color: theme.$ochre; font-weight: 600; }
+
+.avoid-recent {
+  display: flex;
+  min-height: 88rpx;
+  flex: none;
+  gap: 12rpx;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  color: theme.$ink-sub;
+  font-size: 25rpx;
+  line-height: 1.5;
+
+  &::after { border: 0; }
+  &.is-on { color: theme.$ink; font-weight: 600; }
+}
+
+.avoid-recent__box {
+  width: 30rpx;
+  height: 30rpx;
+  border: 2rpx solid theme.$gold;
+  border-radius: 8rpx;
+  background: theme.$card;
+  color: theme.$gold-text;
+  font-size: 24rpx;
+  line-height: 30rpx;
+  text-align: center;
+
+  .is-on & {
+    border-color: theme.$ink;
+    background: theme.$ink;
+  }
 }
 
 .decree-btn {
   display: flex;
   height: 108rpx;
-  min-height: 108rpx;
   min-width: 0;
   flex: 1;
   align-items: center;
   justify-content: center;
   margin: 0 8rpx 8rpx 0;
-  padding: 0 18rpx;
+  padding: 0 12rpx;
   border: 5rpx solid theme.$outline-black;
   border-radius: 54rpx;
   background: theme.$ink;
   color: theme.$gold-text;
-  font-family: theme.$serif-stack;
-  font-size: 34rpx;
-  letter-spacing: 12rpx;
+  font: 900 34rpx/1.35 theme.$serif-stack;
+  letter-spacing: 5rpx;
   @include theme.sticker-shadow(8rpx, 8rpx, theme.$sticker-yellow);
 
-  &::after {
-    border: 0;
-  }
-
-  &[disabled] {
-    opacity: .65;
-  }
-
-  &:focus-visible {
-    outline: 4rpx solid theme.$gold;
-    outline-offset: 6rpx;
-  }
+  &::after { border: 0; }
+  &[disabled] { opacity: .65; }
+  &:active { transform: translateY(3rpx); }
 }
 
 .decree-btn__label {
-  flex: 0 0 auto;
+  flex: none;
   white-space: nowrap;
 }
 
 .decree-btn__line {
-  width: 28rpx;
+  width: 32rpx;
   height: 2rpx;
-  flex: 0 0 auto;
+  flex: 0 1 32rpx;
   margin: 0 8rpx;
   @include theme.gold-line;
 }
 
-.feedback-fab {
-  position: fixed;
-  right: 28rpx;
-  bottom: 300rpx; // 须高于底部操作行（108rpx 按钮 + padding），否则与「为我定夺」重叠
-  z-index: 20;
-  min-width: 88rpx;
-  height: 88rpx;
-  min-height: 88rpx;
-  margin: 0;
-  padding: 0 20rpx;
-  border: 2rpx solid theme.$border-2;
-  border-radius: 44rpx;
-  background: rgba(255, 253, 248, .94);
-  color: theme.$weak;
-  font-size: 20rpx;
-  line-height: 84rpx;
-  @include theme.paper-shadow;
-
-  &::after {
-    border: 0;
-  }
+@media (max-height: 680px) {
+  .content { padding-top: 0; }
+  .hero { min-height: 188rpx; margin: 6rpx 0 20rpx; }
+  .hero__heading { font-size: 72rpx; margin: 8rpx 0; }
+  .hero__art { width: 256rpx; height: 204rpx; }
+  .draw-dock { padding-bottom: 18rpx; }
 }
 
-@media (max-width: 340px) {
-  .content {
-    padding-right: 32rpx;
-    padding-left: 32rpx;
-  }
-
-  .hero__title {
-    font-size: 88rpx;
-  }
-
-  .draw-controls {
-    flex-direction: column;
-  }
+@media (max-height: 550px) {
+  .hero { min-height: 150rpx; }
+  .hero__subtitle { display: none; }
+  .hero__art { height: 154rpx; }
 }

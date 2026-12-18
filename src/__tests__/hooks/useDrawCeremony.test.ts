@@ -254,3 +254,20 @@ describe('useDrawCeremony', () => {
     expect(onDone).not.toHaveBeenCalled()
   })
 })
+
+it('reveals the actual pending dish before navigating and avoids the previous draw when possible', () => {
+  jest.useFakeTimers()
+  try {
+    const { result, onDone } = setup({ count: 2 })
+    act(() => result.current.startDraw(['A菜', 'B菜', 'C菜']))
+    expect(result.current.mainResult).toBe('')
+    act(() => { jest.advanceTimersByTime(SHAKE_MS) })
+    const visible = result.current.mainResult
+    expect(['D菜', 'E菜']).toContain(visible)
+    act(() => { jest.advanceTimersByTime(RISE_MS) })
+    expect(onDone.mock.calls[0][0][0]).toBe(visible)
+    expect(result.current.results.sort()).toEqual(['D菜', 'E菜'])
+  } finally {
+    jest.useRealTimers()
+  }
+})

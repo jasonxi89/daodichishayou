@@ -7,9 +7,16 @@ export interface Recipe {
   steps: string[]
 }
 
-const recipes: Record<string, Recipe> = {
+// Names refer to the exact ingredient labels below, excluding seasonings.
+// This avoids treating “番茄酱” as a “番茄” match or “小龙虾” as “虾”.
+interface LocalRecipe extends Recipe {
+  main: string[]
+}
+
+const recipes: Record<string, LocalRecipe> = {
   '番茄炒蛋': {
     name: '番茄炒蛋',
+    main: ['番茄', '鸡蛋'],
     summary: '家常第一菜，酸甜下饭，10分钟搞定',
     ingredients: ['番茄 2个', '鸡蛋 3个', '葱花 适量', '盐 适量', '糖 1小勺', '食用油 适量'],
     steps: [
@@ -22,6 +29,7 @@ const recipes: Record<string, Recipe> = {
   },
   '红烧肉': {
     name: '红烧肉',
+    main: ['五花肉'],
     summary: '肥而不腻、入口即化的经典硬菜',
     ingredients: ['五花肉 500g', '冰糖 30g', '生抽 2勺', '老抽 1勺', '料酒 2勺', '姜片 3片', '八角 2个', '桂皮 1小块', '葱段 适量'],
     steps: [
@@ -36,6 +44,7 @@ const recipes: Record<string, Recipe> = {
   },
   '宫保鸡丁': {
     name: '宫保鸡丁',
+    main: ['鸡胸肉', '花生米'],
     summary: '香辣微甜，花生酥脆，经典川菜',
     ingredients: ['鸡胸肉 300g', '花生米 50g', '干辣椒 6个', '花椒 1小勺', '葱白 2段', '蒜 3瓣', '姜 2片', '生抽 1勺', '醋 1勺', '糖 1勺', '淀粉 1勺', '料酒 1勺'],
     steps: [
@@ -51,6 +60,7 @@ const recipes: Record<string, Recipe> = {
   },
   '麻婆豆腐': {
     name: '麻婆豆腐',
+    main: ['嫩豆腐', '猪肉末'],
     summary: '麻辣鲜香，豆腐嫩滑，米饭杀手',
     ingredients: ['嫩豆腐 1块', '猪肉末 100g', '郫县豆瓣酱 1勺', '花椒粉 适量', '蒜末 适量', '葱花 适量', '生抽 1勺', '淀粉水 适量'],
     steps: [
@@ -65,6 +75,7 @@ const recipes: Record<string, Recipe> = {
   },
   '糖醋排骨': {
     name: '糖醋排骨',
+    main: ['小排'],
     summary: '酸甜可口，色泽红亮，老少皆宜',
     ingredients: ['小排 500g', '料酒 2勺', '生抽 2勺', '醋 3勺', '糖 3勺', '番茄酱 1勺', '姜片 3片', '白芝麻 适量'],
     steps: [
@@ -79,6 +90,7 @@ const recipes: Record<string, Recipe> = {
   },
   '鱼香肉丝': {
     name: '鱼香肉丝',
+    main: ['猪肉', '胡萝卜', '木耳', '青椒'],
     summary: '酸甜辣鲜，无鱼胜有鱼的经典川味',
     ingredients: ['猪肉 250g', '胡萝卜 1根', '木耳 适量', '青椒 1个', '泡椒 3个', '蒜末 适量', '姜末 适量', '葱花 适量', '生抽 1勺', '醋 1勺', '糖 1勺', '淀粉 适量'],
     steps: [
@@ -94,6 +106,7 @@ const recipes: Record<string, Recipe> = {
   },
   '回锅肉': {
     name: '回锅肉',
+    main: ['五花肉', '蒜苗', '青椒'],
     summary: '蒜苗飘香、肉片灯盏窝的川菜之王',
     ingredients: ['五花肉 400g', '蒜苗 3根', '青椒 2个', '郫县豆瓣酱 1.5勺', '豆豉 1勺', '生抽 1勺', '料酒 1勺', '姜 3片', '花椒 几粒'],
     steps: [
@@ -107,6 +120,7 @@ const recipes: Record<string, Recipe> = {
   },
   '水煮鱼': {
     name: '水煮鱼',
+    main: ['草鱼', '豆芽', '蛋清'],
     summary: '麻辣鲜嫩、鱼片滑嫩的川菜名菜',
     ingredients: ['草鱼 1条', '豆芽 200g', '干辣椒 15个', '花椒 2勺', '蒜末 适量', '郫县豆瓣酱 1勺', '料酒 1勺', '蛋清 1个', '淀粉 1勺', '生抽 适量'],
     steps: [
@@ -121,6 +135,7 @@ const recipes: Record<string, Recipe> = {
   },
   '酸菜鱼': {
     name: '酸菜鱼',
+    main: ['草鱼', '酸菜', '蛋清'],
     summary: '酸辣开胃，鱼片鲜嫩，汤底浓郁',
     ingredients: ['草鱼 1条', '酸菜 200g', '泡椒 5个', '蒜 4瓣', '姜 3片', '蛋清 1个', '淀粉 1勺', '料酒 1勺', '花椒 适量', '白胡椒粉 适量'],
     steps: [
@@ -135,6 +150,7 @@ const recipes: Record<string, Recipe> = {
   },
   '蛋炒饭': {
     name: '蛋炒饭',
+    main: ['隔夜米饭', '鸡蛋'],
     summary: '粒粒分明、蛋香浓郁的快手主食',
     ingredients: ['隔夜米饭 1碗', '鸡蛋 2个', '葱花 适量', '盐 适量', '食用油 适量'],
     steps: [
@@ -147,6 +163,7 @@ const recipes: Record<string, Recipe> = {
   },
   '火锅': {
     name: '火锅',
+    main: ['火锅底料', '毛肚', '肥牛卷', '豆腐', '生菜', '土豆片', '藕片', '粉丝'],
     summary: '万能社交餐，自选食材涮着吃',
     ingredients: ['火锅底料 1包', '毛肚 适量', '肥牛卷 适量', '豆腐 适量', '生菜 适量', '土豆片 适量', '藕片 适量', '粉丝 适量', '蒜泥 适量', '香油 适量', '蚝油 适量'],
     steps: [
@@ -160,6 +177,7 @@ const recipes: Record<string, Recipe> = {
   },
   '小龙虾': {
     name: '小龙虾',
+    main: ['小龙虾', '啤酒'],
     summary: '蒜蓉/麻辣任选，夏夜标配',
     ingredients: ['小龙虾 2斤', '蒜 2头', '干辣椒 10个', '花椒 1勺', '姜 4片', '啤酒 1罐', '生抽 2勺', '糖 1勺', '葱段 适量'],
     steps: [
@@ -173,6 +191,7 @@ const recipes: Record<string, Recipe> = {
   },
   '炸鸡': {
     name: '炸鸡',
+    main: ['鸡腿/鸡翅', '面粉', '鸡蛋'],
     summary: '外酥里嫩、金黄诱人的经典美味',
     ingredients: ['鸡腿/鸡翅 500g', '面粉 100g', '淀粉 50g', '鸡蛋 1个', '盐 适量', '黑胡椒 适量', '料酒 1勺', '蒜粉 适量', '食用油 适量'],
     steps: [
@@ -185,6 +204,7 @@ const recipes: Record<string, Recipe> = {
   },
   '鸡胸肉沙拉': {
     name: '鸡胸肉沙拉',
+    main: ['鸡胸肉', '生菜', '小番茄', '黄瓜', '玉米粒'],
     summary: '高蛋白低脂，健身减脂首选',
     ingredients: ['鸡胸肉 200g', '生菜 适量', '小番茄 6个', '黄瓜 半根', '玉米粒 适量', '橄榄油 1勺', '柠檬汁 1勺', '黑胡椒 适量', '盐 少许'],
     steps: [
@@ -196,6 +216,7 @@ const recipes: Record<string, Recipe> = {
   },
   '清蒸鱼': {
     name: '清蒸鱼',
+    main: ['鲈鱼'],
     summary: '鲜嫩原味，简单健康的广式经典',
     ingredients: ['鲈鱼 1条', '葱丝 适量', '姜丝 适量', '蒸鱼豉油 2勺', '料酒 1勺', '食用油 适量'],
     steps: [
@@ -208,6 +229,7 @@ const recipes: Record<string, Recipe> = {
   },
   '披萨': {
     name: '披萨',
+    main: ['披萨饼皮', '马苏里拉芝士', '培根/火腿', '青椒', '洋葱', '蘑菇'],
     summary: '芝士拉丝、料足味美的烤箱美食',
     ingredients: ['披萨饼皮 1张', '马苏里拉芝士 200g', '番茄酱 3勺', '培根/火腿 适量', '青椒 半个', '洋葱 半个', '蘑菇 适量', '橄榄油 少许'],
     steps: [
@@ -220,6 +242,7 @@ const recipes: Record<string, Recipe> = {
   },
   '麻辣烫': {
     name: '麻辣烫',
+    main: ['麻辣烫底料', '各种蔬菜', '丸子', '豆皮', '粉丝', '火腿肠'],
     summary: '自选食材一锅煮，麻辣鲜香',
     ingredients: ['麻辣烫底料 适量', '各种蔬菜 适量', '丸子 适量', '豆皮 适量', '粉丝 适量', '火腿肠 适量', '芝麻酱 适量'],
     steps: [
@@ -232,6 +255,7 @@ const recipes: Record<string, Recipe> = {
   },
   '烤鸭': {
     name: '烤鸭',
+    main: ['鸭子', '黄瓜条', '薄饼'],
     summary: '皮脆肉嫩，卷饼蘸酱的经典吃法',
     ingredients: ['鸭子 1只', '蜂蜜 2勺', '五香粉 适量', '盐 适量', '甜面酱 适量', '葱丝 适量', '黄瓜条 适量', '薄饼 适量'],
     steps: [
@@ -244,6 +268,7 @@ const recipes: Record<string, Recipe> = {
   },
   '自制豆腐': {
     name: '自制豆腐',
+    main: ['老豆腐'],
     summary: '简单家常的煎豆腐/豆腐汤做法',
     ingredients: ['老豆腐 1块', '葱花 适量', '蒜末 适量', '生抽 1勺', '蚝油 半勺', '盐 适量', '食用油 适量'],
     steps: [
@@ -256,6 +281,7 @@ const recipes: Record<string, Recipe> = {
   },
   '黄焖鸡': {
     name: '黄焖鸡',
+    main: ['鸡腿肉', '香菇', '青椒', '黄焖酱'],
     summary: '酱香浓郁、鸡肉滑嫩的拌饭神器',
     ingredients: ['鸡腿肉 400g', '香菇 6朵', '青椒 2个', '姜 3片', '蒜 3瓣', '生抽 2勺', '老抽 1勺', '蚝油 1勺', '料酒 1勺', '黄焖酱 1勺'],
     steps: [
@@ -268,34 +294,77 @@ const recipes: Record<string, Recipe> = {
       '加入青椒翻匀，大火收汁',
     ],
   },
+  '凉拌番茄': {
+    name: '凉拌番茄',
+    main: ['番茄'],
+    summary: '切片拌好，放几分钟等它出汁',
+    ingredients: ['番茄 2个', '白糖 1小勺'],
+    steps: ['番茄洗净去蒂，切成薄片铺在盘里', '按口味撒少许糖，静置5分钟，拌匀即可'],
+  },
+  '蒸蛋': {
+    name: '蒸蛋',
+    main: ['鸡蛋'],
+    summary: '用蛋壳量水，蒸一碗嫩蛋羹',
+    ingredients: ['鸡蛋 2个', '温水 约150毫升', '盐 少许', '香油 少许'],
+    steps: ['鸡蛋打散，加约蛋液1.5倍的温水和少许盐，搅匀后撇去浮沫', '碗上盖小盘，水开后入锅，中小火蒸约12分钟至蛋液完全凝固', '出锅后淋几滴香油'],
+  },
+  '醋溜土豆丝': {
+    name: '醋溜土豆丝',
+    main: ['土豆'],
+    summary: '冲掉表面淀粉，土豆丝炒起来更清爽',
+    ingredients: ['土豆 2个', '米醋 1勺', '盐 少许', '食用油 1勺'],
+    steps: ['土豆去皮切细丝，用清水冲洗两遍，沥干', '锅中倒油烧热，下土豆丝翻炒至熟透', '沿锅边淋入米醋，加盐翻匀出锅'],
+  },
+  '拍黄瓜': {
+    name: '拍黄瓜',
+    main: ['黄瓜'],
+    summary: '拍开再拌，黄瓜更入味',
+    ingredients: ['黄瓜 1根', '蒜末 1勺', '生抽 1勺', '醋 1勺', '香油 少许'],
+    steps: ['黄瓜洗净拍裂，切成小段', '蒜末和生抽、醋、香油拌匀，倒在黄瓜上拌开'],
+  },
+  '清炒西兰花': {
+    name: '清炒西兰花',
+    main: ['西兰花'],
+    summary: '切成大小相近的小朵，受热更均匀',
+    ingredients: ['西兰花 1颗', '蒜 2瓣', '盐 少许', '食用油 1勺'],
+    steps: ['西兰花切小朵洗净，蒜切片', '水开后焯西兰花约2分钟，捞出沥干', '锅里倒油炒香蒜片，放西兰花翻炒至熟，加盐出锅'],
+  },
+  '醋溜白菜': {
+    name: '醋溜白菜',
+    main: ['白菜'],
+    summary: '菜帮先下锅，菜叶最后放',
+    ingredients: ['白菜 300克', '香醋 1勺', '生抽 1勺', '食用油 1勺', '盐 少许'],
+    steps: ['白菜洗净沥水，把菜帮和叶片分开切段', '锅里放油，先下菜帮翻炒2分钟，再放菜叶', '炒至熟软，加生抽、香醋和盐，翻匀出锅'],
+  },
 }
 
 // API 缓存
-const apiCache: Record<string, Recipe> = {}
+const apiCache: Record<string, Recipe> = Object.create(null)
 
 export function getLocalRecipe(name: string): Recipe | null {
-  return recipes[name] || null
+  return Object.prototype.hasOwnProperty.call(recipes, name) ? recipes[name] : null
 }
 
-export function findLocalRecipesByIngredients(
-  ingredients: string[],
-  limit = 3,
-): Recipe[] {
-  const normalized = ingredients
-    .map(ingredient => ingredient.trim())
-    .filter(Boolean)
-  const ranked = Object.values(recipes)
-    .map(recipe => ({
-      recipe,
-      score: normalized.reduce((score, ingredient) => (
-        score + (recipe.ingredients.some(item => item.includes(ingredient)) ? 1 : 0)
-      ), 0),
-    }))
-    .filter(item => item.score > 0)
-    .sort((left, right) => right.score - left.score)
-    .map(item => item.recipe)
+const ALIASES: Record<string, string[]> = {
+  番茄: ['西红柿'], 蛋清: ['鸡蛋'],
+  嫩豆腐: ['豆腐'], 老豆腐: ['豆腐'], 猪肉末: ['肉末', '猪肉馅'],
+  小排: ['排骨', '猪排骨'], 草鱼: ['鱼'], 鲈鱼: ['鱼'],
+  隔夜米饭: ['米饭', '剩饭'], 土豆片: ['土豆'], 黄瓜条: ['黄瓜'],
+  鸡腿肉: ['鸡腿'], '鸡腿/鸡翅': ['鸡腿', '鸡翅'], '培根/火腿': ['培根', '火腿'],
+}
 
-  return (ranked.length > 0 ? ranked : Object.values(recipes)).slice(0, limit)
+export function findLocalRecipesByIngredients(ingredients: string[], limit = 3, allowExtra = false) {
+  const selected = new Set(ingredients.map(name => name.trim()).filter(Boolean))
+  const have = (name: string) => selected.has(name) || ALIASES[name]?.some(alias => selected.has(alias))
+  return Object.values(recipes)
+    .map(recipe => {
+      const missing = recipe.main.filter(name => !have(name))
+      return { recipe, missing, matches: recipe.main.length - missing.length }
+    })
+    .filter(({ matches, missing }) => matches > 0 && missing.length <= (allowExtra ? 2 : 0))
+    .sort((a, b) => a.missing.length - b.missing.length || b.matches - a.matches)
+    .slice(0, limit)
+    .map(({ recipe, missing }) => ({ ...recipe, extra_ingredients: missing }))
 }
 
 // 解析后端 ingredients_json（[{name, amount}] 数组），失败时回退到 ingredients_text

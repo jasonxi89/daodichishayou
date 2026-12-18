@@ -43,6 +43,7 @@ export const Input = ({
   placeholder,
   className,
   focus: _focus,
+  maxlength,
   ...props
 }: {
   value?: string
@@ -51,6 +52,7 @@ export const Input = ({
   placeholder?: string
   className?: string
   focus?: boolean
+  maxlength?: number
   [key: string]: unknown
 }) => (
   <input
@@ -61,6 +63,7 @@ export const Input = ({
         onConfirm?.({ detail: { value: (e.target as HTMLInputElement).value } })
       }
     }}
+    maxLength={maxlength}
     placeholder={placeholder}
     className={className}
     {...props}
@@ -91,12 +94,14 @@ export const ScrollView = ({
   className,
   scrollX,
   scrollY,
+  scrollIntoView,
   style,
   ...props
 }: React.PropsWithChildren<{
   className?: string
   scrollX?: boolean
   scrollY?: boolean
+  scrollIntoView?: string
   style?: React.CSSProperties | string
   [key: string]: unknown
 }>) => (
@@ -105,6 +110,7 @@ export const ScrollView = ({
     className={className}
     style={style as React.CSSProperties}
     {...(scrollX ? { 'scroll-x': 'true' } : {})}
+    data-scroll-into-view={scrollIntoView}
     {...(scrollY ? { 'scroll-y': 'true' } : {})}
     {...props}
   >
